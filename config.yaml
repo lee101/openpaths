@@ -2465,7 +2465,6 @@ models:
     supports_streaming: true
     supports_tools: true
     supports_vision: true
-    fallback_models: ["or/claude-fable"]
 
   - id: "claude-fable-5-1"
     provider: anthropic
@@ -2478,7 +2477,6 @@ models:
     supports_streaming: true
     supports_tools: true
     supports_vision: true
-    fallback_models: ["or/claude-fable"]
 
   - id: "claude-fable-5"
     provider: anthropic
@@ -2504,7 +2502,6 @@ models:
     supports_streaming: true
     supports_tools: true
     supports_vision: true
-    fallback_models: ["or/claude-sonnet"]
 
   # Claude Sonnet 5.5: same $2/$10 rate card as Sonnet 5, 1M window, 128K max
   # output, adaptive thinking (follows the Opus 5.5 behaviour: thinking.type
@@ -2533,7 +2530,6 @@ models:
     supports_streaming: true
     supports_tools: true
     supports_vision: true
-    fallback_models: ["or/claude-sonnet"]
 
   - id: "claude-sonnet-4-6"
     provider: anthropic
@@ -2546,7 +2542,6 @@ models:
     supports_streaming: true
     supports_tools: true
     supports_vision: true
-    fallback_models: ["or/claude-sonnet"]
 
   - id: "claude-sonnet-4-5-20250929"
     provider: anthropic
@@ -2591,7 +2586,6 @@ models:
     supports_streaming: true
     supports_tools: true
     supports_vision: true
-    fallback_models: ["or/claude-opus"]
 
   # Claude Opus 5.5: $4/$20 per MTok, cache hits at 0.05x ($0.20, half the usual
   # 0.1x), the full 1M-token window billed at standard rates, 128K max output,
@@ -2611,7 +2605,6 @@ models:
     supports_streaming: true
     supports_tools: true
     supports_vision: true
-    fallback_models: ["or/claude-opus"]
 
   - id: "claude-opus-5"
     provider: anthropic
@@ -2624,7 +2617,6 @@ models:
     supports_streaming: true
     supports_tools: true
     supports_vision: true
-    fallback_models: ["or/claude-opus"]
 
   - id: "claude-opus-4-8"
     provider: anthropic
@@ -2637,7 +2629,6 @@ models:
     supports_streaming: true
     supports_tools: true
     supports_vision: true
-    fallback_models: ["or/claude-opus"]
 
   - id: "claude-opus-4-7"
     provider: anthropic
@@ -2760,7 +2751,6 @@ models:
     input_cache_hit_price_per_1m: 0.40
     output_price_per_1m: 20.00
     aliases: ["gemini-carbon", "gemini-4-carbon-high", "google/gemini-4-carbon"]
-    fallback_models: ["or/gemini-4-carbon"]
     context_window: 1048576
     max_output_tokens: 65536
     supports_streaming: true
@@ -2774,7 +2764,6 @@ models:
     input_cache_hit_price_per_1m: 0.10
     output_price_per_1m: 10.00
     aliases: ["gemini-4", "gemini-4-argon-high", "google/gemini-4-argon"]
-    fallback_models: ["or/gemini-4-argon"]
     context_window: 1048576
     max_output_tokens: 65536
     supports_streaming: true
@@ -4567,6 +4556,21 @@ models:
       - "960x1728"
 
   # --- Z.AI (GLM direct) ---
+  # Z.AI direct GLM-5.4 at cost: $1.40 in / $0.26 cached / $4.40 out per 1M.
+  - id: "glm-5.4"
+    provider: zai
+    provider_model_id: "glm-5.4"
+    input_price_per_1m: 1.40
+    input_cache_hit_price_per_1m: 0.26
+    output_price_per_1m: 4.40
+    aliases: ["zai/glm-5.4", "zai-direct/glm-5.4", "z-ai/glm-5.4", "glm54", "glm-5.4-latest", "zai-glm5.4", "zai-glm54", "openpaths/glm-5.4"]
+    context_window: 1048576
+    max_output_tokens: 131072
+    default_reasoning_effort: "max"
+    supports_streaming: true
+    supports_tools: true
+    supports_vision: true
+
   # GLM-5.3-Flash list price (the 50% launch promotion ended 2026-09-09).
   - id: "glm-5.3-flash"
     provider: zai
@@ -4640,6 +4644,21 @@ models:
     supports_tools: true
     supports_vision: false
 
+
+  # openrouter: in=1.4 out=4.4 cache=0.26 per 1M, +5.5% fee
+  - id: "or/glm-5.4"
+    provider: openrouter
+    provider_model_id: "z-ai/glm-5.4"
+    input_price_per_1m: 1.477
+    input_cache_hit_price_per_1m: 0.2743
+    output_price_per_1m: 4.642
+    aliases: ["openrouter/glm-5.4", "openrouter/z-ai/glm-5.4"]
+    context_window: 1048576
+    max_output_tokens: 131072
+    supports_streaming: true
+    supports_tools: true
+    supports_vision: true
+    default_reasoning_effort: "max"
 
   # openrouter: in=0.0699 out=1.4 cache=0.0689 per 1M, +5.5% fee
   - id: "or/glm-5.3"
@@ -5206,6 +5225,15 @@ models:
     supports_vision: false
 
   # --- Transcription (Speech-to-Text) ---
+  - id: "chirp-3"
+    provider: google
+    provider_model_id: "chirp_3"
+    price_per_hour: 0.96
+    aliases: ["google/chirp-3", "chirp_3", "google-chirp-3"]
+    supports_streaming: false
+    supports_tools: false
+    supports_vision: false
+
   - id: "muse-voice-transcribe-1.0"
     provider: meta
     provider_model_id: "muse-voice-transcribe-1.0"

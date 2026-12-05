@@ -26,6 +26,7 @@ import (
 	"github.com/openpaths/openpaths/internal/db/queries"
 	"github.com/openpaths/openpaths/internal/discovery"
 	"github.com/openpaths/openpaths/internal/email"
+	"github.com/openpaths/openpaths/internal/envenc"
 	"github.com/openpaths/openpaths/internal/handler"
 	"github.com/openpaths/openpaths/internal/metrics"
 	"github.com/openpaths/openpaths/internal/model"
@@ -72,7 +73,11 @@ import (
 )
 
 func main() {
-	_ = godotenv.Load()
+	if loaded, err := envenc.LoadIntoEnv(".env"); err != nil {
+		log.Fatalf("Failed to load .env.enc: %v", err)
+	} else if !loaded {
+		_ = godotenv.Load()
+	}
 	provider.TuneDefaultTransport()
 
 	configPath := flag.String("config", "config.yaml", "Path to config file")
@@ -190,6 +195,7 @@ func main() {
 			gem.Start()
 			defer gem.Stop()
 			gp.SetCacheManager(gem)
+			transcribers = append(transcribers, gp)
 			p = gp
 		case "mistral":
 			m := mistral.New(provCfg.APIKey, provCfg.BaseURL)

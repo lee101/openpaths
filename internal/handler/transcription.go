@@ -28,6 +28,10 @@ var modelToProvider = map[string]string{
 	"whisper-1":              "openai",
 	"gpt-4o-transcribe":      "openai",
 	"gpt-4o-mini-transcribe": "openai",
+	// Google Cloud Speech-to-Text v2 (Chirp 3)
+	"chirp-3":        "google",
+	"chirp_3":        "google",
+	"google/chirp-3": "google",
 	// Meta
 	"muse-voice-transcribe-1.0": "meta",
 	// Fireworks
@@ -298,6 +302,8 @@ func defaultTranscriptionModel(providerName string) string {
 		return "whisper-large-v3-turbo"
 	case "openai":
 		return "whisper-1"
+	case "google":
+		return "chirp-3"
 	case "meta":
 		return "muse-voice-transcribe-1.0"
 	case "xai":
