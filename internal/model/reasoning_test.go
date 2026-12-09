@@ -32,6 +32,17 @@ func TestCompatibleReasoningEffort(t *testing.T) {
 		{"x-ai/grok-4.6", "none", "minimal"},
 		{"x-ai/grok-4.6", "max", "max"},
 		{"grok-4.6", "none", "none"},
+		// GLM-5.4 cannot disable thinking and has no medium/xhigh tier.
+		{"glm-5.4", "none", "low"},
+		{"glm-5.4", "minimal", "low"},
+		{"glm-5.4", "low", "low"},
+		{"glm-5.4", "medium", "high"},
+		{"glm-5.4", "high", "high"},
+		{"glm-5.4", "xhigh", "max"},
+		{"glm-5.4", "max", "max"},
+		{"glm-5.4", "", ""},
+		{"z-ai/glm-5.4", "none", "low"},
+		{"z-ai/glm-5.4", "medium", "high"},
 		// GLM-5.3 cannot disable thinking and has no medium/xhigh tier.
 		{"glm-5.3", "none", "low"},
 		{"glm-5.3", "minimal", "low"},

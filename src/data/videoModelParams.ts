@@ -158,6 +158,32 @@ const FAMILIES: Array<{ test: RegExp; spec: Partial<VideoParamSpec> }> = [
     },
   },
   {
+    test: /^happy-wan$/i,
+    spec: {
+      resolutions: ['SD', 'HD', 'FHD'],
+      durations: Array.from({ length: 44 }, (_, index) => String(index + 2)),
+      aspectRatios: ['adaptive', '21:9', '16:9', '4:3', '1:1', '3:4', '9:16'],
+      inputModes: ['text-to-video', 'image-to-video'],
+      safetyTolerance: undefined,
+      negativePrompt: false,
+      seed: false,
+      outputFormats: undefined,
+    },
+  },
+  {
+    test: /^recast-pro$/i,
+    spec: {
+      resolutions: ['SD', 'HD', 'FHD'],
+      durations: ['5', '10', '15', '30'],
+      aspectRatios: ['16:9', '9:16', '1:1'],
+      inputModes: ['image-to-video'],
+      safetyTolerance: undefined,
+      negativePrompt: false,
+      seed: false,
+      outputFormats: undefined,
+    },
+  },
+  {
     // FLUX 3 Max (Fal): text, image with optional end frame, or timed
     // keyframes (handled by Flux3MaxSpacePanel); 5-20s, 720p/1080p, native audio.
     test: /^flux-3-max/i,

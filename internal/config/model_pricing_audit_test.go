@@ -61,6 +61,8 @@ func TestAuditedTokenPrices(t *testing.T) {
 		"claude-opus-5-5": {4.00, 0.20, 20.00},
 		"or/claude-opus":  {4.22, 0.211, 21.10},
 		// z.ai launch pricing / openrouter.ai/api/v1/models
+		"glm-5.4":          {1.40, 0.26, 4.40},
+		"or/glm-5.4":       {1.477, 0.2743, 4.642},
 		"glm-5.3-flash":    {0.15, 0.03, 0.50}, // launch promo ended 2026-09-09
 		"glm-5.3":          {0.77, 0.143, 2.42},
 		"zai/glm-5.3":      {1.40, 0.26, 4.40},

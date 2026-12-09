@@ -94,6 +94,20 @@ func (h *ResearchHandler) HandleCreate(ctx *fasthttp.RequestCtx) {
 		plannerModel = strings.TrimSpace(req.Model)
 	}
 
+	eng := h.engineFor(req, plannerModel)
+	if h.engine != nil && h.engine.billing != nil {
+		// Enforce prepay on all configured research models + search floor (bypasses BYOK skip).
+		if err := h.engine.billing.PreCheckFixed(ctx, userID, 500); err != nil {
+			writeError(ctx, 402, "billing_error", "Insufficient credits. Please add credits to continue.")
+			return
+		}
+		for _, m := range []string{eng.plannerModel, eng.verifyModel, eng.synthModel} {
+			if prepaidGate(ctx, h.engine.billing, m, 4096) {
+				return
+			}
+		}
+	}
+
 	job, err := h.jobQ.Create(ctx, &queries.ResearchJob{
 		ID:       newResearchJobID(),
 		UserID:   userID,
@@ -108,7 +122,6 @@ func (h *ResearchHandler) HandleCreate(ctx *fasthttp.RequestCtx) {
 		return
 	}
 
-	eng := h.engineFor(req, plannerModel)
 	go runResearch(eng, job.ID, userID, req.Query, depth)
 
 	writeJSON(ctx, 202, researchJobPayload(job))

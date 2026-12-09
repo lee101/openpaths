@@ -5,6 +5,9 @@ import { Seo } from '../components/Seo';
 import { BASE_URL, TOOLS, TOOLS_INDEX_SEO, TOOLS_INDEX_SLUG, toolArtImage, toolOgImage } from '../data/tools';
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  'flux-3-1-studio': ImageIcon,
+  'happy-wan-studio': Clapperboard,
+  'recast-pro-studio': Drama,
   'live-voice': AudioLines,
   'google-tts': AudioLines,
   lyria: Music,

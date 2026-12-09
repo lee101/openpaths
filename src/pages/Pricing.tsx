@@ -31,6 +31,7 @@ const LATEST_MODEL_IDS = [
   'grok-4.7',
   'kimi-k3.1-pro',
   'kimi-k3',
+  'glm-5.4',
   'glm-5.3',
   'qwen/qwen3.8-max',
   'deepseek-v4-pro',

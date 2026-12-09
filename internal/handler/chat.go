@@ -626,7 +626,8 @@ func (h *ChatHandler) enforcePrepaid(ctx *fasthttp.RequestCtx, req *model.ChatCo
 	if byok || userID == "" {
 		return false
 	}
-	if err := h.billing.PreCheck(ctx, userID, modelID, maxOutputTokens(req)); err != nil {
+	estInputTokens := len(ctx.PostBody()) / 4
+	if err := h.billing.PreCheckWithInput(ctx, userID, modelID, estInputTokens, maxOutputTokens(req)); err != nil {
 		writeError(ctx, 402, "billing_error", "Insufficient credits. Please add credits to continue.")
 		return true
 	}

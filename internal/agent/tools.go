@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 
 	"github.com/openpaths/openpaths/internal/model"
 	"github.com/openpaths/openpaths/internal/provider"
+	"github.com/openpaths/openpaths/internal/safefetch"
 )
 
 var webSearchClient = &http.Client{Timeout: 30 * time.Second}
@@ -147,6 +149,9 @@ func (e *Engine) toolQueryDatabase(ctx context.Context, userID string, ag *model
 	if driver == "" {
 		driver = "pgx"
 	}
+	if err := validateExternalDSN(driver, dsn); err != nil {
+		return "", err
+	}
 	db, err := sql.Open(driver, dsn)
 	if err != nil {
 		return "", fmt.Errorf("open db: %w", err)
@@ -160,6 +165,37 @@ func (e *Engine) toolQueryDatabase(ctx context.Context, userID string, ag *model
 	}
 	defer rows.Close()
 	return rowsToText(rows, 100)
+}
+
+func validateExternalDSN(driver, dsn string) error {
+	switch strings.ToLower(strings.TrimSpace(driver)) {
+	case "pgx", "postgres", "postgresql", "mysql":
+	default:
+		return fmt.Errorf("unsupported database driver %q", driver)
+	}
+	var host string
+	if u, err := url.Parse(dsn); err == nil && u.Scheme != "" {
+		host = u.Hostname()
+	} else {
+		for _, tok := range strings.Fields(dsn) {
+			if strings.HasPrefix(strings.ToLower(tok), "host=") {
+				host = strings.Trim(strings.TrimPrefix(tok[5:], "'"), "'\"")
+				break
+			}
+		}
+	}
+	host = strings.TrimSpace(host)
+	if host == "" || strings.HasPrefix(host, "/") {
+		return fmt.Errorf("database DSN must specify a public remote host")
+	}
+	checkURL, err := url.Parse("https://" + host)
+	if err != nil {
+		return fmt.Errorf("invalid database host")
+	}
+	if err := safefetch.ValidateURL(checkURL); err != nil {
+		return fmt.Errorf("database host not allowed: %w", err)
+	}
+	return nil
 }
 
 func (e *Engine) toolGenerateImage(ctx context.Context, userID string, ag *model.Agent, args map[string]any) (string, error) {
@@ -176,6 +212,11 @@ func (e *Engine) toolGenerateImage(ctx context.Context, userID string, ag *model
 		ip, ok := c.Provider.(provider.ImageProvider)
 		if !ok {
 			continue
+		}
+		if e.billing != nil && userID != "" {
+			if err := e.billing.PreCheck(ctx, userID, c.ModelCfg.ID, 0); err != nil {
+				return "", fmt.Errorf("insufficient credits for image generation")
+			}
 		}
 		req := &model.ImageGenerationRequest{Model: c.ModelCfg.ID, Prompt: prompt, N: 1, Size: strArg(args, "size")}
 		resp, err := ip.GenerateImage(ctx, req)
@@ -223,10 +264,19 @@ func (e *Engine) toolGenerateVideo(ctx context.Context, userID string, ag *model
 		if !ok {
 			continue
 		}
+		if e.billing != nil && userID != "" {
+			if err := e.billing.PreCheck(ctx, userID, c.ModelCfg.ID, 0); err != nil {
+				return "", fmt.Errorf("insufficient credits for video generation")
+			}
+		}
 		req := &model.VideoGenerationRequest{Model: c.ModelCfg.ID, Prompt: prompt, ImageURL: imageURL, Operation: "generation"}
 		resp, err := vp.GenerateVideo(ctx, req)
 		if err != nil {
 			continue
+		}
+		if e.billing != nil && userID != "" {
+			cost, _ := e.billing.DeductVideo(ctx, userID, c.ModelCfg.ID, 5, false, "")
+			_ = cost
 		}
 		if resp.VideoURL != "" {
 			return "Generated video: " + resp.VideoURL, nil
@@ -241,6 +291,11 @@ func (e *Engine) toolCallModel(ctx context.Context, userID string, ag *model.Age
 	prompt := strArg(args, "prompt")
 	if modelID == "" || prompt == "" {
 		return "", fmt.Errorf("model and prompt required")
+	}
+	if e.billing != nil && userID != "" {
+		if err := e.billing.PreCheck(ctx, userID, modelID, 4096); err != nil {
+			return "", fmt.Errorf("insufficient credits for model %s", modelID)
+		}
 	}
 	cands, err := e.router.ResolveWithRetries(modelID)
 	if err != nil {

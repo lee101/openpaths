@@ -2934,6 +2934,28 @@
   ]
  },
  {
+  "id": "glm-5.4",
+  "provider": "zai",
+  "upstream": "glm-5.4",
+  "input": 1.4,
+  "output": 4.4,
+  "context": 1048576,
+  "maxOutput": 131072,
+  "vision": true,
+  "tools": true,
+  "aliases": [
+   "zai/glm-5.4",
+   "zai-direct/glm-5.4",
+   "z-ai/glm-5.4",
+   "glm54",
+   "glm-5.4-latest",
+   "zai-glm5.4",
+   "zai-glm54",
+   "openpaths/glm-5.4"
+  ],
+  "cacheRead": 0.26
+ },
+ {
   "id": "glm-5.3-flash",
   "provider": "zai",
   "upstream": "glm-5.3-flash",
@@ -3019,6 +3041,22 @@
    "zai-glm5.1",
    "zai-glm51"
   ]
+ },
+ {
+  "id": "or/glm-5.4",
+  "provider": "openrouter",
+  "upstream": "z-ai/glm-5.4",
+  "input": 1.477,
+  "output": 4.642,
+  "context": 1048576,
+  "maxOutput": 131072,
+  "vision": true,
+  "tools": true,
+  "aliases": [
+   "openrouter/glm-5.4",
+   "openrouter/z-ai/glm-5.4"
+  ],
+  "cacheRead": 0.2743
  },
  {
   "id": "or/glm-5.3",

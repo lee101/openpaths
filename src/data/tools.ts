@@ -16,11 +16,49 @@ export const BASE_URL = 'https://openpaths.io';
 export const toolOgImage = (slug: string) => `${BASE_URL}/og/tools/${slug === 'live-voice' ? 'google-tts' : slug}.webp`;
 
 /** Unbranded 3:2 art the card is composited from, used by the /tools grid. */
-export const toolArtImage = (slug: string) => `/og/tools/art/${slug === 'live-voice' ? 'google-tts' : slug}.webp`;
+export const toolArtImage = (slug: string) => {
+  if (slug === 'flux-3-1-studio') return '/image-gallery/flux-3.1/t2i-output.jpg';
+  if (slug === 'happy-wan-studio') return '/video-gallery/happy-wan/text-poster.jpg';
+  if (slug === 'recast-pro-studio') return '/video-gallery/recast-pro/output-poster.jpg';
+  return `/og/tools/art/${slug === 'live-voice' ? 'google-tts' : slug}.webp`;
+};
 
 export const TOOLS_INDEX_SLUG = 'index';
 
 export const TOOLS: ToolEntry[] = [
+  {
+    slug: 'flux-3-1-studio',
+    path: '/models/flux-3.1-image',
+    name: 'FLUX 3.1 Image Studio',
+    tagline: '1K–4K · 10-image edit · Fast & Pro',
+    description: 'Generate and edit 1K, 2K, and 4K images with crisp typography and up to 10 reference images via Black Forest Labs FLUX 3.1 on Fal.',
+    price: '$0.017 Fast · $0.033 Pro',
+    keywords: 'flux 3.1 bfl black forest labs fal image generation edit 4k typography multi-reference',
+    seoTitle: 'FLUX 3.1 Image Studio & API | OpenPaths',
+    seoDescription: 'Generate and edit 1K–4K images with Black Forest Labs FLUX 3.1 and FLUX 3.1 Fast via Fal on OpenPaths.',
+  },
+  {
+    slug: 'happy-wan-studio',
+    path: '/models/happy-wan',
+    name: 'HappyWan Video Studio',
+    tagline: 'Up to 45s · native audio · 5 modes',
+    description: 'Alibaba 4th-gen video model for text, image, reference, edit, and extend in a single pass up to 45 seconds with native dialogue, SFX, and music.',
+    price: '$0.055–$0.22 / sec',
+    keywords: 'happywan happy wan alibaba fal video 45s native audio text-to-video image-to-video edit extend',
+    seoTitle: 'HappyWan Video Studio & API | OpenPaths',
+    seoDescription: 'Generate up to 45 seconds of video with native audio using Alibaba HappyWan on OpenPaths.',
+  },
+  {
+    slug: 'recast-pro-studio',
+    path: '/models/recast-pro',
+    name: 'Recast Pro Video Swap',
+    tagline: 'Replace 1–2 people · keep audio & camera',
+    description: 'Swap one or two people in any 5–30 second video with reference photos while keeping original camera angles, motion, cuts, and sound.',
+    price: '$0.16–$0.48 / sec',
+    keywords: 'recast pro fal video person character swap replace actor face body outfit audio',
+    seoTitle: 'Recast Pro Video Person Swap Studio & API | OpenPaths',
+    seoDescription: 'Replace one or two people in a video with reference photos using fal-ai/recast-pro on OpenPaths.',
+  },
   {
     slug: 'live-voice',
     path: '/tools/live-voice',

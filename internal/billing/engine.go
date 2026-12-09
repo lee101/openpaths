@@ -34,10 +34,18 @@ type Engine struct {
 	embedMu    sync.Mutex
 	embedCarry map[string]int64
 
+	inflightMu sync.Mutex
+	inflight   map[string]int
+
 	balances *ttlcache.Cache[string, int64]
 }
 
-const subUnitBalanceFloor = 1000
+const (
+	subUnitBalanceFloor      = 50000 // $5.00: never cache low-balance accounts
+	lowBalanceMaxInFlight    = 2     // max concurrent unsettled requests when balance < $5.00
+)
+
+var ErrTooManyInFlight = errors.New("too many concurrent requests for low-balance account")
 
 func NewEngine(pricing *PricingTable, credits *queries.CreditQueries) *Engine {
 	return &Engine{pricing: pricing, credits: credits, balances: ttlcache.New[string, int64](3*time.Second, 100000)}
@@ -102,10 +110,16 @@ func (e *Engine) triggerAutoTopup(userID string) {
 
 // PreCheck verifies the user has a minimum balance to attempt a request.
 func (e *Engine) PreCheck(ctx context.Context, userID, modelID string, estimatedMaxOutput int) error {
+	return e.PreCheckWithInput(ctx, userID, modelID, 0, estimatedMaxOutput)
+}
+
+// PreCheckWithInput verifies the user has positive balance covering both
+// estimated input tokens and estimated max output tokens.
+func (e *Engine) PreCheckWithInput(ctx context.Context, userID, modelID string, estimatedInputTokens, estimatedMaxOutput int) error {
 	if e.credits == nil {
 		return nil
 	}
-	subUnit := e.pricing.balanceCacheable(modelID) && e.balances != nil
+	subUnit := estimatedInputTokens <= 0 && e.pricing.balanceCacheable(modelID) && e.balances != nil
 	if subUnit {
 		if b, ok := e.balances.Get(userID); ok && b >= subUnitBalanceFloor {
 			return nil
@@ -115,18 +129,23 @@ func (e *Engine) PreCheck(ctx context.Context, userID, modelID string, estimated
 	if err != nil {
 		return fmt.Errorf("balance lookup: %w", err)
 	}
+	if balance <= 0 {
+		e.triggerAutoTopup(userID)
+		return ErrInsufficientBalance
+	}
 	if subUnit && balance >= subUnitBalanceFloor {
 		e.balances.Set(userID, balance)
 	}
 
 	estimatedCost, err := e.pricing.EstimateMaxCost(modelID, estimatedMaxOutput)
 	if err != nil {
-		// Unknown model pricing; allow if balance is positive
-		if balance > 0 {
-			return nil
+		// Unknown model pricing; allow only if balance is strictly positive
+		return nil
+	}
+	if estimatedInputTokens > 0 {
+		if inCost, ierr := e.pricing.CalculateCost(modelID, estimatedInputTokens, 0); ierr == nil && inCost > 0 {
+			estimatedCost += inCost
 		}
-		e.triggerAutoTopup(userID)
-		return ErrInsufficientBalance
 	}
 
 	if balance < estimatedCost {
@@ -134,6 +153,42 @@ func (e *Engine) PreCheck(ctx context.Context, userID, modelID string, estimated
 		return ErrInsufficientBalance
 	}
 	return nil
+}
+
+// AcquireInFlight enforces a concurrent in-flight request cap for low-balance
+// accounts (< $5.00) so a user cannot burst 20+ simultaneous streaming calls
+// before the first deduction settles. Returns a release func on success.
+func (e *Engine) AcquireInFlight(ctx context.Context, userID string) (func(), error) {
+	if e.credits == nil || userID == "" {
+		return func() {}, nil
+	}
+	balance, err := e.credits.GetBalance(ctx, userID)
+	if err != nil || balance >= subUnitBalanceFloor {
+		return func() {}, nil
+	}
+	e.inflightMu.Lock()
+	if e.inflight == nil {
+		e.inflight = make(map[string]int)
+	}
+	if e.inflight[userID] >= lowBalanceMaxInFlight {
+		e.inflightMu.Unlock()
+		return nil, ErrTooManyInFlight
+	}
+	e.inflight[userID]++
+	e.inflightMu.Unlock()
+
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			e.inflightMu.Lock()
+			if e.inflight[userID] <= 1 {
+				delete(e.inflight, userID)
+			} else {
+				e.inflight[userID]--
+			}
+			e.inflightMu.Unlock()
+		})
+	}, nil
 }
 
 // PreCheckFixed verifies the user can cover a precomputed request cost.
@@ -489,7 +544,15 @@ func (e *Engine) deductTx(ctx context.Context, userID string, cost int64, txType
 	if e.credits == nil {
 		return nil
 	}
-	err := e.credits.DeductWithTransaction(ctx, userID, cost, txType, description, refID)
+	if e.balances != nil {
+		e.balances.Delete(userID)
+	}
+	var err error
+	if txType == model.TxTypeUsageDeduction {
+		err = e.credits.DeductUsageWithOverdraftPolicy(ctx, userID, cost, txType, description, refID)
+	} else {
+		err = e.credits.DeductWithTransaction(ctx, userID, cost, txType, description, refID)
+	}
 	if err != nil {
 		log.Printf("billing: deduct failed user=%s cost=%d %q: %v", userID, cost, description, err)
 	}

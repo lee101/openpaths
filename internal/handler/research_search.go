@@ -7,10 +7,13 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os/exec"
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/openpaths/openpaths/internal/safefetch"
 )
 
 // ResearchSource is one normalized search hit / fetched document used by the
@@ -149,12 +152,16 @@ func (c *researchSearchClient) do(req *http.Request) ([]byte, int, error) {
 }
 
 func lynxDump(ctx context.Context, target string) string {
+	u, err := url.Parse(strings.TrimSpace(target))
+	if err != nil || safefetch.ValidateURL(u) != nil {
+		return ""
+	}
 	if _, err := exec.LookPath("lynx"); err != nil {
 		return ""
 	}
 	cctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(cctx, "lynx", "-dump", "-nolist", "-width=120", target)
+	cmd := exec.CommandContext(cctx, "lynx", "-dump", "-nolist", "-width=120", "--", u.String())
 	out, err := cmd.Output()
 	if err != nil {
 		return ""

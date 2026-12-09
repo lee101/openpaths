@@ -43,6 +43,7 @@
     "z-ai/glm-5.3-prime"
   ],
   "free_rank": [
+    "meta/muse-ember-1.1:free",
     "stealth/crouton-alpha",
     "minimax/minimax-m3.1-flash:free",
     "nvidia/nemotron-3-ultra-550b-a55b:free",

@@ -27,6 +27,9 @@ fi
 STATIC_BUCKET="${STATIC_BUCKET:-openpathsstatic}"
 R2_ENDPOINT="${R2_ENDPOINT:-https://${R2_ACCOUNT_ID:-f76d25b8b86cfa5638f43016510d8f77}.r2.cloudflarestorage.com}"
 STATIC_URL="${STATIC_URL:-https://openpathsstatic.openpaths.io}"
+SITE_URL="${SITE_URL:-https://openpaths.io}"
+DEPLOY_R2_STATE_FILE="${DEPLOY_R2_STATE_FILE:-/nvme0n1-disk/tmp/openpaths-r2-manifest.json}"
+CF_SELECTIVE_PURGE_LIMIT="${CF_SELECTIVE_PURGE_LIMIT:-90}"
 API_HOST="${API_HOST:-administrator@93.127.141.100}"
 API_SERVICE="openpaths"
 REMOTE_DIR="/nvme0n1-disk/code/openpaths"
@@ -167,7 +170,21 @@ build_frontend() {
     FRONTEND_BUILT=true
 }
 
+PURGE_URLS_FILE=""
+DEFER_CF_PURGE=false
+
+record_purge_urls() {
+    if [[ -z "$PURGE_URLS_FILE" ]]; then
+        PURGE_URLS_FILE=$(mktemp)
+        trap 'rm -f "$PURGE_URLS_FILE"' EXIT
+    fi
+    for u in "$@"; do
+        [[ -n "$u" ]] && printf '%s\n' "$u" >> "$PURGE_URLS_FILE"
+    done
+}
+
 purge_cf_cache() {
+    local mode="${1:-selective}"
     local email="${CLOUDFLARE_EMAIL:-}"
     local key="${CLOUDFLARE_API_KEY:-}"
     local zone="${CF_ZONE_ID:-}"
@@ -188,41 +205,66 @@ purge_cf_cache() {
         red "cloudflare cache purge FAILED: could not resolve zone id for openpaths.io"
         exit 1
     fi
-    green "purging cloudflare cache (zone ${zone})..."
-    local response
-    response=$(curl -fsS -X POST \
-        "https://api.cloudflare.com/client/v4/zones/${zone}/purge_cache" \
-        -H "X-Auth-Email: ${email}" \
-        -H "X-Auth-Key: ${key}" \
-        -H "Content-Type: application/json" \
-        --data '{"purge_everything":true}')
-    if ! grep -q '"success":true' <<<"$response"; then
-        red "cloudflare cache purge failed: $response"
-        exit 1
-    fi
-}
 
-upload_prerender_routes() {
-    local manifest="${DIST_DIR}/prerender-manifest.json"
-    if [[ ! -f "$manifest" ]]; then
+    if [[ "$mode" == "--all" || "${PURGE_ALL:-0}" == "1" ]]; then
+        green "purging entire cloudflare cache (zone ${zone})..."
+        local response
+        response=$(curl -fsS -X POST \
+            "https://api.cloudflare.com/client/v4/zones/${zone}/purge_cache" \
+            -H "X-Auth-Email: ${email}" \
+            -H "X-Auth-Key: ${key}" \
+            -H "Content-Type: application/json" \
+            --data '{"purge_everything":true}')
+        if ! grep -q '"success":true' <<<"$response"; then
+            red "cloudflare cache purge failed: $response"
+            exit 1
+        fi
         return
     fi
 
-    green "uploading prerendered route metadata..."
-    node -e '
-const fs = require("fs");
-const manifest = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-for (const route of manifest) {
-  process.stdout.write(`${route.source}\t${route.key}\n`);
-}
-' "$manifest" | while IFS=$'\t' read -r source key; do
-        [[ -n "$source" && -n "$key" ]] || continue
-        aws s3 cp "$source" "s3://${STATIC_BUCKET}/${key}" \
-            --endpoint-url "${R2_ENDPOINT}" \
-            --content-type "text/html; charset=utf-8" \
-            --cache-control "public, max-age=300" \
-            >/dev/null </dev/null
-    done
+    local -a urls=()
+    if [[ -n "$PURGE_URLS_FILE" && -s "$PURGE_URLS_FILE" ]]; then
+        mapfile -t urls < <(sort -u "$PURGE_URLS_FILE")
+    fi
+
+    local count="${#urls[@]}"
+    if [[ "$count" -eq 0 ]]; then
+        green "cloudflare cache purge skipped (0 changed URLs)"
+        return
+    fi
+
+    if (( count > CF_SELECTIVE_PURGE_LIMIT )); then
+        yellow "${count} URLs changed (> ${CF_SELECTIVE_PURGE_LIMIT}); falling back to full cloudflare cache purge..."
+        purge_cf_cache --all
+        return
+    fi
+
+    green "selectively purging ${count} changed URL(s) from cloudflare cache (zone ${zone})..."
+    python3 - "$zone" "$email" "$key" "${urls[@]}" <<'PY'
+import json, sys, urllib.request
+
+zone, email, key, *urls = sys.argv[1:]
+endpoint = f"https://api.cloudflare.com/client/v4/zones/{zone}/purge_cache"
+for i in range(0, len(urls), 30):
+    batch = urls[i:i+30]
+    payload = json.dumps({"files": batch}).encode("utf-8")
+    req = urllib.request.Request(
+        endpoint,
+        data=payload,
+        method="POST",
+        headers={
+            "X-Auth-Email": email,
+            "X-Auth-Key": key,
+            "Content-Type": "application/json",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        body = json.loads(resp.read().decode("utf-8"))
+        if not body.get("success"):
+            sys.stderr.write(f"cloudflare selective purge failed: {body}\n")
+            sys.exit(1)
+print(f"purged {len(urls)} URL(s) in {(len(urls) + 29) // 30} batch(es)")
+PY
 }
 
 verify_site_health() {
@@ -242,7 +284,7 @@ verify_site_health() {
     green "site healthy"
 }
 
-# --- Site deploy: build frontend + sync to R2 ---
+# --- Site deploy: build frontend + diff-sync changed files to R2 ---
 scan_dist_secrets() {
     require_cmd gitleaks
     green "gitleaks scan of ${DIST_DIR}..."
@@ -255,19 +297,39 @@ deploy_site() {
 
     scan_dist_secrets
 
-    green "syncing to R2 (${STATIC_BUCKET})..."
-    require_cmd aws
+    green "diff-syncing changed files to R2 (${STATIC_BUCKET})..."
+    require_cmd python3
 
-    aws s3 sync "${DIST_DIR}/" "s3://${STATIC_BUCKET}/" \
-        --endpoint-url "${R2_ENDPOINT}" \
-        --size-only \
-        --exclude "static/data/zimage-art/*" \
-        --exclude "static/uploads/*" \
-        --exclude "uploads/*" \
-        --exclude "*.map"
+    local changed_tmp
+    changed_tmp=$(mktemp)
+    local -a sync_args=(
+        scripts/r2_deploy_sync.py
+        --dist "${DIST_DIR}"
+        --bucket "${STATIC_BUCKET}"
+        --endpoint "${R2_ENDPOINT}"
+        --state-file "${DEPLOY_R2_STATE_FILE}"
+        --site-url "${SITE_URL}"
+        --static-url "${STATIC_URL}"
+        --changed-urls-out "${changed_tmp}"
+    )
+    if [[ "${R2_REFRESH_REMOTE:-0}" == "1" ]]; then
+        sync_args+=(--refresh-remote)
+    fi
 
-    upload_prerender_routes
-    purge_cf_cache
+    python3 "${sync_args[@]}"
+
+    if [[ -s "$changed_tmp" ]]; then
+        if [[ -z "$PURGE_URLS_FILE" ]]; then
+            PURGE_URLS_FILE=$(mktemp)
+            trap 'rm -f "$PURGE_URLS_FILE"' EXIT
+        fi
+        cat "$changed_tmp" >> "$PURGE_URLS_FILE"
+    fi
+    rm -f "$changed_tmp"
+
+    if [[ "$DEFER_CF_PURGE" != true ]]; then
+        purge_cf_cache
+    fi
     verify_site_health
     green "site deployed to ${STATIC_URL}"
 }
@@ -324,6 +386,12 @@ deploy_api() {
         green "swapping binary + restarting locally..."
         restart_api_local
         green "api deployed locally"
+        record_purge_urls \
+            "${SITE_URL}/sitemap.xml" \
+            "${SITE_URL}/sitemap-static.xml" \
+            "${SITE_URL}/llms.txt" \
+            "${SITE_URL}/llms-full.txt" \
+            "${SITE_URL}/v1/models"
         purge_cf_cache
         return
     fi
@@ -354,8 +422,14 @@ deploy_api() {
 REMOTE
 
     green "api deployed to ${API_HOST}"
-    # The API serves dynamic content (sitemaps, /v1/art, og/meta) that Cloudflare
-    # caches, so purge after the new binary is live or crawlers keep seeing stale XML.
+    # The API serves dynamic content (sitemaps, /v1/models, llms.txt) that
+    # Cloudflare caches, so selectively purge those after the new binary is live.
+    record_purge_urls \
+        "${SITE_URL}/sitemap.xml" \
+        "${SITE_URL}/sitemap-static.xml" \
+        "${SITE_URL}/llms.txt" \
+        "${SITE_URL}/llms-full.txt" \
+        "${SITE_URL}/v1/models"
     purge_cf_cache
 }
 
@@ -407,8 +481,9 @@ case "$CMD" in
     env)     deploy_env ;;
     emails)  deploy_emails ;;
     setup)   deploy_setup ;;
-    cache)   purge_cf_cache; green "cloudflare cache purged" ;;
+    cache)   purge_cf_cache --all; green "cloudflare cache purged" ;;
     all)
+        DEFER_CF_PURGE=true
         deploy_site
         deploy_api
         ;;

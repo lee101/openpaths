@@ -39,6 +39,15 @@ func BalanceCheck(engine *billing.Engine) Middleware {
 				return
 			}
 
+			release, err := engine.AcquireInFlight(ctx, userID)
+			if err != nil {
+				ctx.SetStatusCode(429)
+				ctx.SetContentType("application/json")
+				ctx.SetBodyString(`{"error":{"message":"Too many concurrent requests for a low-balance account. Add credits or wait for in-flight requests to finish.","type":"rate_limit_error","code":"low_balance_concurrency_limit"}}`)
+				return
+			}
+			defer release()
+
 			next(ctx)
 		}
 	}

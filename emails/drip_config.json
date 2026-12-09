@@ -260,6 +260,26 @@
       "template": "31-seedream-modelark.html",
       "description": "New BytePlus ModelArk provider: DeepSeek V4.1 Flash (and Economy background tier), Seedream 5.0 Flash/Pro images, Seedance 2.5 video, Seed 2.1 Turbo",
       "hold": true
+    },
+    {
+      "id": 34,
+      "delay_days": 1,
+      "kind": "model_launch",
+      "launch_date": "2026-12-09",
+      "max_age_days": 14,
+      "subject": "New on OpenPaths: FLUX 3.1 Image (1K–4K), HappyWan 45s Video & Recast Pro Spaces",
+      "template": "34-fal-december-models.html",
+      "description": "FLUX 3.1 Image & Fast (text-to-image + 10-ref edit), Alibaba HappyWan (up to 45s video with native audio across 5 modes), and Recast Pro (video person swap) via Fal, each with dedicated interactive Spaces and real examples"
+    },
+    {
+      "id": 35,
+      "delay_days": 1,
+      "kind": "model_launch",
+      "launch_date": "2026-12-09",
+      "max_age_days": 7,
+      "subject": "Muse Ember 1.1 is live (free for a week) + openpaths/free is back",
+      "template": "35-muse-ember-1.1.html",
+      "description": "Meta Muse Ember 1.1 direct from Meta Model API (1M context, 524K output, vision, tools) free through Dec 15 then $0.07/$0.002/$0.35 per 1M, plus openpaths/free back starting on Muse Ember 1.1"
     }
   ]
 }

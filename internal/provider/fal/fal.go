@@ -88,21 +88,31 @@ func (p *FalProvider) GenerateImage(ctx context.Context, req *model.ImageGenerat
 		return p.smartResize(ctx, req)
 	}
 
-	falReq := falImageRequest(req)
+	modelID := req.Model
+	var falReq map[string]any
+	if isFlux31ImageModel(modelID) {
+		var err error
+		modelID, falReq, err = flux31ImageInput(req)
+		if err != nil {
+			return nil, &provider.ProviderError{Provider: "fal", StatusCode: 400, Message: err.Error()}
+		}
+	} else {
+		falReq = falImageRequest(req)
+	}
 	body, err := json.Marshal(falReq)
 	if err != nil {
 		return nil, fmt.Errorf("marshal: %w", err)
 	}
 
-	if falImageUsesQueue(req.Model) {
-		resultBody, err := p.submitFalImageQueue(ctx, req.Model, body)
+	if falImageUsesQueue(modelID) {
+		resultBody, err := p.submitFalImageQueue(ctx, modelID, body)
 		if err != nil {
 			return nil, err
 		}
 		return parseFalImageResult(resultBody)
 	}
 
-	endpoint := strings.TrimRight(p.baseURL, "/") + "/" + req.Model
+	endpoint := strings.TrimRight(p.baseURL, "/") + "/" + modelID
 	httpReq, err := http.NewRequestWithContext(ctx, "POST", endpoint, bytes.NewReader(body))
 	if err != nil {
 		return nil, fmt.Errorf("create request: %w", err)
@@ -267,6 +277,7 @@ func falImageUsesQueue(modelID string) bool {
 	modelName := strings.ToLower(modelID)
 	return strings.Contains(modelName, "hidream-o1-image") ||
 		strings.Contains(modelName, "stable-diffusion-v35") ||
+		isFlux31ImageModel(modelID) ||
 		falImageIsOutpaint(modelName)
 }
 
@@ -988,6 +999,18 @@ func (p *FalProvider) GenerateVideo(ctx context.Context, req *model.VideoGenerat
 		if err != nil {
 			return nil, &provider.ProviderError{Provider: "fal", StatusCode: 400, Message: err.Error()}
 		}
+	} else if isHappyWanModel(modelID) {
+		var err error
+		modelID, falReq, err = happyWanVideoInput(req)
+		if err != nil {
+			return nil, &provider.ProviderError{Provider: "fal", StatusCode: 400, Message: err.Error()}
+		}
+	} else if modelID == recastProModelID {
+		var err error
+		falReq, err = recastProInput(req)
+		if err != nil {
+			return nil, &provider.ProviderError{Provider: "fal", StatusCode: 400, Message: err.Error()}
+		}
 	} else if strings.HasPrefix(modelID, "minimax/h3-max/") {
 		modelID = applyMiniMaxH3MaxVideoRequest(req, falReq)
 	} else if strings.HasPrefix(modelID, "minimax/h3/") {
@@ -1481,6 +1504,12 @@ func (p *FalProvider) falQueueRequestBases(modelID, requestID string) []string {
 	if strings.HasPrefix(modelID, "blackforestlabs/flux-3-max/") {
 		bases = append(bases, queueBase+"/blackforestlabs/flux-3-max/requests/"+requestID)
 	}
+	if strings.HasPrefix(modelID, "blackforestlabs/flux-3.1/") {
+		bases = append(bases, queueBase+"/blackforestlabs/flux-3.1/requests/"+requestID)
+	}
+	if strings.HasPrefix(modelID, "alibaba/happy-wan/") {
+		bases = append(bases, queueBase+"/alibaba/happy-wan/requests/"+requestID)
+	}
 	if strings.Contains(modelID, "alibaba/wan-3.0/") {
 		bases = append(bases, queueBase+"/alibaba/wan-3.0/requests/"+requestID)
 	}
@@ -1492,6 +1521,12 @@ func (p *FalProvider) falQueueRequestBases(modelID, requestID string) []string {
 	}
 	if strings.HasPrefix(modelID, "blackforestlabs/flux-3-max/") {
 		bases = append(bases, queueBase+"/blackforestlabs/flux-3-max/requests/"+requestID)
+	}
+	if strings.HasPrefix(modelID, "blackforestlabs/flux-3.1/") {
+		bases = append(bases, queueBase+"/blackforestlabs/flux-3.1/requests/"+requestID)
+	}
+	if strings.HasPrefix(modelID, "alibaba/happy-wan/") {
+		bases = append(bases, queueBase+"/alibaba/happy-wan/requests/"+requestID)
 	}
 	if strings.Contains(modelID, "fal-ai/ltx-2.3/") {
 		bases = append(bases, queueBase+"/fal-ai/ltx-2.3/requests/"+requestID)
@@ -1554,6 +1589,9 @@ func parseFalVideoResult(body []byte) (*model.VideoGenerationResponse, error) {
 		result.VideoURL, _ = video["url"].(string)
 	} else if videoURL, ok := raw["video_url"].(string); ok {
 		result.VideoURL = videoURL
+	}
+	if dur, ok := raw["duration"].(float64); ok && dur > 0 {
+		result.DurationSeconds = dur
 	}
 	if seed, ok := raw["seed"].(float64); ok {
 		s := int(seed)

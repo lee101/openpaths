@@ -20,6 +20,8 @@ export interface Model {
     endsAt: string;
     standardPriceInput: number;
     standardPriceOutput: number;
+    title?: string;
+    summary?: string;
   };
 }
 
@@ -36,6 +38,62 @@ export function parseContextLength(ctx: string): number {
 
 const catalogModels: Model[] = [
   // --- Black Forest Labs ---
+  {
+    id: 'flux-3.1-image',
+    name: 'FLUX 3.1 Image',
+    provider: 'Fal',
+    description: 'Black Forest Labs FLUX 3.1 Image for 1K, 2K, and 4K text-to-image and precise multi-reference editing (up to 10 reference images) with lifelike textures and crisp typography. $0.033 (1K), $0.066 (2K), $0.308 (4K).',
+    contextLength: 'N/A',
+    priceInput: 0.033,
+    priceOutput: 0,
+    tags: ['art generation', 'text-to-image', 'image-to-image', 'vision'],
+    aliases: ['flux-3.1', 'blackforestlabs/flux-3.1', 'blackforestlabs/flux-3.1/text-to-image', 'blackforestlabs/flux-3.1/edit-image', 'flux-3.1-edit'],
+    released: '2026-12-01',
+    popularity: -5,
+    pricingType: 'request'
+  },
+  {
+    id: 'flux-3.1-fast',
+    name: 'FLUX 3.1 Image Fast',
+    provider: 'Fal',
+    description: 'Fast mode of Black Forest Labs FLUX 3.1 for high-volume 1K, 2K, and 4K generation and multi-reference image edits. $0.017 (1K), $0.044 (2K), $0.121 (4K).',
+    contextLength: 'N/A',
+    priceInput: 0.017,
+    priceOutput: 0,
+    tags: ['art generation', 'text-to-image', 'image-to-image', 'fast', 'vision'],
+    aliases: ['blackforestlabs/flux-3.1/fast', 'blackforestlabs/flux-3.1/fast/text-to-image', 'blackforestlabs/flux-3.1/fast/edit-image', 'flux-3.1-fast-edit'],
+    released: '2026-12-03',
+    popularity: -4,
+    pricingType: 'request'
+  },
+  {
+    id: 'happy-wan',
+    name: 'HappyWan',
+    provider: 'Fal',
+    description: 'Alibaba 4th-generation video model generating up to 45 seconds of continuous video with native dialogue, sound effects, and music. One model ID for text-to-video, image-to-video (start/end frames), multimodal references, edit, and extend. $0.055/s (480p), $0.11/s (720p), $0.22/s (1080p).',
+    contextLength: 'N/A',
+    priceInput: 0.11,
+    priceOutput: 0,
+    tags: ['video generation', 'text-to-video', 'image-to-video', 'audio', 'vision'],
+    aliases: ['happywan', 'alibaba/happy-wan', 'alibaba/happy-wan/text-to-video', 'alibaba/happy-wan/image-to-video', 'alibaba/happy-wan/reference-to-video', 'alibaba/happy-wan/edit-video', 'alibaba/happy-wan/extend-video'],
+    released: '2026-12-07',
+    popularity: -6,
+    pricingType: 'second'
+  },
+  {
+    id: 'recast-pro',
+    name: 'Recast Pro',
+    provider: 'Fal',
+    description: 'Replace one or two people in any 5–30 second video using reference photos while preserving original motion, camera angles, cuts, and sound. Optional outfit preservation at 480p ($0.16/s), 720p ($0.28/s), or 1080p ($0.48/s).',
+    contextLength: 'N/A',
+    priceInput: 0.28,
+    priceOutput: 0,
+    tags: ['video generation', 'video-to-video', 'vision'],
+    aliases: ['fal-ai/recast-pro', 'fal-recast-pro'],
+    released: '2026-12-07',
+    popularity: -4,
+    pricingType: 'second'
+  },
   {
     id: 'flux-3-image',
     name: 'FLUX 3 Image',
@@ -670,6 +728,26 @@ const catalogModels: Model[] = [
 
 
   // --- Meta ---
+  {
+    id: 'muse-ember-1.1',
+    name: 'Muse Ember 1.1',
+    provider: 'Meta',
+    description: 'Meta’s fast, lightweight multimodal reasoning model built for high-volume agentic workflows, coding subtasks, and document/image/video/audio understanding with a 1M context window and 524K max output. Free through December 15, 2026 (11:59 PM PST), then Meta list pricing ($0.07/M in, $0.002/M cached, $0.35/M out).',
+    contextLength: '1M',
+    priceInput: 0,
+    priceOutput: 0,
+    tags: ['programming', 'reasoning', 'general', 'vision', 'agentic', 'fast', 'free'],
+    aliases: ['muse-ember', 'muse-1.1', 'meta/muse-ember-1.1', 'meta-muse-ember', 'meta-muse-ember-1.1'],
+    released: '2026-12-09',
+    popularity: 0,
+    promotion: {
+      endsAt: '2026-12-16T08:00:00Z',
+      standardPriceInput: 0.07,
+      standardPriceOutput: 0.35,
+      title: 'Free for a week on OpenPaths (through December 15, 11:59 PM PST)',
+      summary: 'Meta is offering Muse Ember 1.1 free on the Meta Model API through December 15 (11:59 PM PST) and OpenPaths is passing the full $0 rate straight through. Standard Meta list pricing ($0.07 / 1M input, $0.002 / 1M cached input, $0.35 / 1M output — flat across the full 1M context window) resumes automatically on December 16.'
+    }
+  },
   {
     id: 'muse-spark-1.3',
     name: 'Muse Spark 1.3',
@@ -2568,6 +2646,19 @@ const catalogModels: Model[] = [
   },
 
   // --- GLM / Z.AI ---
+  {
+    id: 'glm-5.4',
+    name: 'GLM-5.4',
+    provider: 'Z.AI',
+    description: 'Z.AI flagship Loop Transformer model with native vision (text, image, and video input), 1M-token context window, 128K max output, and always-on reasoning at low/high/max effort. Direct Z.AI route at cost ($1.40 in / $0.26 cached / $4.40 out).',
+    contextLength: '1M',
+    priceInput: 1.4,
+    priceOutput: 4.4,
+    tags: ['general', 'vision', 'reasoning', 'agentic', 'programming', 'open-source'],
+    aliases: ['zai/glm-5.4', 'zai-direct/glm-5.4', 'z-ai/glm-5.4', 'glm54', 'glm-5.4-latest', 'zai-glm5.4', 'zai-glm54', 'openpaths/glm-5.4'],
+    released: '2026-12-02',
+    popularity: 25
+  },
   {
     id: 'glm-5.3-flash',
     name: 'GLM-5.3 Flash',
@@ -5849,14 +5940,27 @@ const catalogModels: Model[] = [
     id: 'openpaths/free',
     name: 'OpenPaths Free',
     provider: 'OpenPaths',
-    description: 'Zero-cost route across the free OpenRouter models: starts on NVIDIA: Nemotron 3 Ultra (free) and falls through the free ladder, never onto a paid model.',
+    description: 'Zero-cost route across the free OpenRouter models: starts on Meta: Muse Ember 1.1 (free) with a 1M context window, vision, tools and reasoning, and falls through the free ladder, never onto a paid model.',
     contextLength: '1M',
     priceInput: 0,
     priceOutput: 0,
-    tags: ['free', 'general', 'agentic'],
+    tags: ['free', 'general', 'vision', 'reasoning', 'agentic', 'programming'],
     aliases: ['free', 'openpaths-free', 'free-latest', 'openpaths-auto-free'],
-    released: '2026-06-04',
-    popularity: 40
+    released: '2026-12-09',
+    popularity: 1
+  },
+  {
+    id: 'or/muse-ember-1.1:free',
+    name: 'Meta: Muse Ember 1.1 (free)',
+    provider: 'OpenRouter',
+    description: 'Meta Muse Ember 1.1 lightweight multimodal reasoning model with 1M context, 524K max output, vision, and tool calling. Free promotional tier routed through OpenRouter.',
+    contextLength: '1M',
+    priceInput: 0,
+    priceOutput: 0,
+    tags: ['free', 'general', 'vision', 'reasoning', 'agentic', 'programming'],
+    aliases: ['meta/muse-ember-1.1:free', 'openrouter/meta/muse-ember-1.1:free'],
+    released: '2026-12-09',
+    popularity: 5
   },
   {
     id: 'or/nemotron-3-ultra-550b-a55b:free',

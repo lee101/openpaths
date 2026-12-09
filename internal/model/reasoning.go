@@ -37,9 +37,10 @@ var reasoningVocabularies = []reasoningVocabulary{
 	{matches: family("gpt-5.6"), supported: effortSet("none", "low", "medium", "high", "xhigh")},
 	// Grok through OpenRouter makes reasoning mandatory, unlike xAI direct.
 	{matches: family("x-ai/grok"), supported: effortSet("minimal", "low", "medium", "high", "xhigh", "max")},
-	// GLM-5.3 always thinks: it rejects "none" and "minimal" outright and only
-	// accepts three tiers. Matched on the bare family name so the Z.AI,
-	// OpenRouter and Fireworks routes to the same model normalize alike.
+	// GLM-5.3 and GLM-5.4 always think: they reject "none" and "minimal"
+	// outright and only accept three tiers. Matched on the bare family name so
+	// Z.AI, OpenRouter and Fireworks routes to the same model normalize alike.
+	{matches: bareFamily("glm-5.4"), supported: effortSet("low", "high", "max")},
 	{matches: bareFamily("glm-5.3"), supported: effortSet("low", "high", "max")},
 	// Gemini 3.7 through OpenRouter makes reasoning mandatory ("Reasoning is
 	// mandatory for this endpoint and cannot be disabled"), unlike the same

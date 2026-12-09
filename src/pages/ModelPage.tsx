@@ -5,6 +5,9 @@ import { ImageSpacePanel } from '../components/ImageSpacePanel';
 import { VideoSpacePanel } from '../components/VideoSpacePanel';
 import { RelightSpacePanel } from '../components/RelightSpacePanel';
 import { Flux3MaxSpacePanel } from '../components/Flux3MaxSpacePanel';
+import { Flux31SpacePanel } from '../components/Flux31SpacePanel';
+import { HappyWanSpacePanel } from '../components/HappyWanSpacePanel';
+import { RecastProSpacePanel } from '../components/RecastProSpacePanel';
 import { Seo } from '../components/Seo';
 import { ServerModelPage, readServerModel } from './ServerModelPage';
 import { faqLd, softwareApplicationLd } from '../lib/seoSchema';
@@ -108,21 +111,29 @@ export function ModelPage() {
               ? <RelightSpacePanel modelId={model.id} modelName={model.name} />
               : model.id === 'flux-3-max-video'
               ? <Flux3MaxSpacePanel modelName={model.name} priceLabel={formatPrice(model, model.priceInput, 'input')} />
+              : model.id === 'happy-wan'
+              ? <HappyWanSpacePanel modelName={model.name} priceLabel={formatPrice(model, model.priceInput, 'input')} />
+              : model.id === 'recast-pro'
+              ? <RecastProSpacePanel modelName={model.name} priceLabel={formatPrice(model, model.priceInput, 'input')} />
               : <VideoSpacePanel modelId={model.id} modelName={model.name} demo={videoDemo} initialPrompt={initialPrompt} priceLabel={formatPrice(model, model.priceInput, 'input')} />}
           </section>
         )}
 
         {isImage && (
           <section id={isVideo ? undefined : 'model-workspace'} className="scroll-mt-16 overflow-hidden rounded-xl border border-white/20 bg-white/[0.05]">
-            <ImageSpacePanel
-              modelId={model.id}
-              modelName={model.name}
-              imageToImage={model.tags.includes('image-to-image')}
-              demo={imageDemo}
-              examples={IMAGE_EXAMPLES[model.id]}
-              initialPrompt={initialPrompt}
-              priceLabel={formatPrice(model, model.priceInput, 'input')}
-            />
+            {(model.id === 'flux-3.1-image' || model.id === 'flux-3.1-fast') ? (
+              <Flux31SpacePanel modelId={model.id} modelName={model.name} priceLabel={formatPrice(model, model.priceInput, 'input')} />
+            ) : (
+              <ImageSpacePanel
+                modelId={model.id}
+                modelName={model.name}
+                imageToImage={model.tags.includes('image-to-image')}
+                demo={imageDemo}
+                examples={IMAGE_EXAMPLES[model.id]}
+                initialPrompt={initialPrompt}
+                priceLabel={formatPrice(model, model.priceInput, 'input')}
+              />
+            )}
           </section>
         )}
 
@@ -148,9 +159,9 @@ export function ModelPage() {
             <div className="flex items-start gap-3">
               <Gift className="mt-0.5 h-5 w-5 shrink-0 text-emerald-200" />
               <div>
-                <h2 className="font-semibold text-emerald-50">OpenRouter-exclusive launch discount: 50% off through August 27</h2>
+                <h2 className="font-semibold text-emerald-50">{model.promotion.title || 'OpenRouter-exclusive launch discount: 50% off through August 27'}</h2>
                 <p className="mt-2 text-sm leading-relaxed text-emerald-50/65">
-                  OpenPaths is routing {model.name} through OpenRouter and passing the full savings on to customers: {formatCurrency(model.priceInput)} / 1M input tokens and {formatCurrency(model.priceOutput)} / 1M output tokens. Standard {formatCurrency(model.promotion.standardPriceInput)} / {formatCurrency(model.promotion.standardPriceOutput)} rates and direct Google routing resume August 28.
+                  {model.promotion.summary || `OpenPaths is routing ${model.name} through OpenRouter and passing the full savings on to customers: ${formatCurrency(model.priceInput)} / 1M input tokens and ${formatCurrency(model.priceOutput)} / 1M output tokens. Standard ${formatCurrency(model.promotion.standardPriceInput)} / ${formatCurrency(model.promotion.standardPriceOutput)} rates and direct Google routing resume August 28.`}
                 </p>
               </div>
             </div>
@@ -229,9 +240,9 @@ export function ModelPage() {
             <div className="flex items-start gap-3">
               <Gift className="mt-0.5 h-5 w-5 shrink-0 text-emerald-200" />
               <div>
-                <h2 className="font-semibold text-emerald-50">OpenRouter-exclusive launch discount: 50% off through August 27</h2>
+                <h2 className="font-semibold text-emerald-50">{model.promotion.title || 'OpenRouter-exclusive launch discount: 50% off through August 27'}</h2>
                 <p className="mt-2 text-sm leading-relaxed text-emerald-50/65">
-                  OpenPaths is routing {model.name} through OpenRouter and passing the full savings on to customers: {formatCurrency(model.priceInput)} / 1M input tokens and {formatCurrency(model.priceOutput)} / 1M output tokens. Standard {formatCurrency(model.promotion.standardPriceInput)} / {formatCurrency(model.promotion.standardPriceOutput)} rates and direct Google routing resume August 28.
+                  {model.promotion.summary || `OpenPaths is routing ${model.name} through OpenRouter and passing the full savings on to customers: ${formatCurrency(model.priceInput)} / 1M input tokens and ${formatCurrency(model.priceOutput)} / 1M output tokens. Standard ${formatCurrency(model.promotion.standardPriceInput)} / ${formatCurrency(model.promotion.standardPriceOutput)} rates and direct Google routing resume August 28.`}
                 </p>
               </div>
             </div>

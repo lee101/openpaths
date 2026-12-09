@@ -83,11 +83,13 @@ func (h *VideoHandler) handleVideoRequest(ctx *fasthttp.RequestCtx, operation st
 		return
 	}
 	req.Prompt = req.TextPrompt()
-	if req.Prompt == "" && len(req.Input) == 0 && !model.IsH3MaxRecast(req.Model) && !model.IsH3MaxRelight(req.Model) {
+	if req.Prompt == "" && len(req.Input) == 0 && !model.IsH3MaxRecast(req.Model) && !model.IsH3MaxRelight(req.Model) && !model.IsRecastPro(req.Model) {
 		writeError(ctx, 400, "invalid_request", "prompt or input is required")
 		return
 	}
-	req.Operation = operation
+	if operation != "generation" || strings.TrimSpace(req.Operation) == "" {
+		req.Operation = operation
+	}
 	if (operation == "extension" || operation == "edit") && !req.HasVideoInput() {
 		writeError(ctx, 400, "invalid_request", "video is required")
 		return
@@ -342,7 +344,7 @@ func (h *VideoHandler) executeVideoGeneration(ctx context.Context, req model.Vid
 		}
 
 		h.router.MarkModelHealthy(cand.Provider.Name(), cand.ModelCfg.ID)
-		if model.IsH3MaxRecast(cand.ModelCfg.ProviderModelID) {
+		if model.IsH3MaxRecast(cand.ModelCfg.ProviderModelID) || model.IsRecastPro(cand.ModelCfg.ProviderModelID) {
 			seconds, err := probeRecastOutputDuration(ctx, resp.VideoURL)
 			if err != nil {
 				return videoExecutionResult{StatusCode: 502, ErrorType: "video_duration_failed", ErrorMessage: err.Error()}

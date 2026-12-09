@@ -12,6 +12,7 @@ import (
 
 	"github.com/valyala/fasthttp"
 
+	"github.com/openpaths/openpaths/internal/billing"
 	"github.com/openpaths/openpaths/internal/db/queries"
 	"github.com/openpaths/openpaths/internal/model"
 	"github.com/openpaths/openpaths/internal/provider"
@@ -22,10 +23,15 @@ type FineTuneHandler struct {
 	ftQ       *queries.FineTuneQueries
 	providers map[string]provider.FineTuneProvider
 	store     storage.Store
+	billing   *billing.Engine
 }
 
-func NewFineTuneHandler(ftQ *queries.FineTuneQueries, providers map[string]provider.FineTuneProvider, store storage.Store) *FineTuneHandler {
-	return &FineTuneHandler{ftQ: ftQ, providers: providers, store: store}
+func NewFineTuneHandler(ftQ *queries.FineTuneQueries, providers map[string]provider.FineTuneProvider, store storage.Store, b ...*billing.Engine) *FineTuneHandler {
+	var eng *billing.Engine
+	if len(b) > 0 {
+		eng = b[0]
+	}
+	return &FineTuneHandler{ftQ: ftQ, providers: providers, store: store, billing: eng}
 }
 
 func (h *FineTuneHandler) HandleUploadFile(ctx *fasthttp.RequestCtx) {
@@ -141,6 +147,14 @@ func (h *FineTuneHandler) HandleCreateJob(ctx *fasthttp.RequestCtx) {
 		return
 	}
 
+	if h.billing != nil {
+		// Require at least $5.00 in prepaid credits before dispatching upstream fine-tuning jobs.
+		if err := h.billing.PreCheckFixed(ctx, userID, 50000); err != nil {
+			writeError(ctx, 402, "billing_error", "Insufficient credits for fine-tuning. Please add credits to continue.")
+			return
+		}
+	}
+
 	hpJSON, _ := json.Marshal(req.Hyperparameters)
 
 	job := &queries.FineTuneJob{
@@ -186,6 +200,11 @@ func (h *FineTuneHandler) HandleListJobs(ctx *fasthttp.RequestCtx) {
 }
 
 func (h *FineTuneHandler) HandleGetJob(ctx *fasthttp.RequestCtx) {
+	userID := getUserID(ctx)
+	if userID == "" {
+		writeError(ctx, 401, "auth_error", "unauthorized")
+		return
+	}
 	jobID, _ := ctx.UserValue("job_id").(string)
 	if jobID == "" {
 		writeError(ctx, 400, "invalid_request", "job_id required")
@@ -193,7 +212,7 @@ func (h *FineTuneHandler) HandleGetJob(ctx *fasthttp.RequestCtx) {
 	}
 
 	job, err := h.ftQ.GetJob(ctx, jobID)
-	if err != nil {
+	if err != nil || job.UserID != userID {
 		writeError(ctx, 404, "not_found", "job not found")
 		return
 	}
@@ -206,9 +225,14 @@ func (h *FineTuneHandler) HandleGetJob(ctx *fasthttp.RequestCtx) {
 }
 
 func (h *FineTuneHandler) HandleCancelJob(ctx *fasthttp.RequestCtx) {
+	userID := getUserID(ctx)
+	if userID == "" {
+		writeError(ctx, 401, "auth_error", "unauthorized")
+		return
+	}
 	jobID, _ := ctx.UserValue("job_id").(string)
 	job, err := h.ftQ.GetJob(ctx, jobID)
-	if err != nil {
+	if err != nil || job.UserID != userID {
 		writeError(ctx, 404, "not_found", "job not found")
 		return
 	}
@@ -233,7 +257,17 @@ func (h *FineTuneHandler) HandleCancelJob(ctx *fasthttp.RequestCtx) {
 }
 
 func (h *FineTuneHandler) HandleListEvents(ctx *fasthttp.RequestCtx) {
+	userID := getUserID(ctx)
+	if userID == "" {
+		writeError(ctx, 401, "auth_error", "unauthorized")
+		return
+	}
 	jobID, _ := ctx.UserValue("job_id").(string)
+	job, err := h.ftQ.GetJob(ctx, jobID)
+	if err != nil || job.UserID != userID {
+		writeError(ctx, 404, "not_found", "job not found")
+		return
+	}
 	events, err := h.ftQ.ListEvents(ctx, jobID)
 	if err != nil {
 		writeError(ctx, 500, "server_error", "failed to list events")

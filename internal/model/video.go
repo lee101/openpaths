@@ -40,11 +40,14 @@ type VideoGenerationRequest struct {
 	Async                 bool               `json:"async,omitempty"`
 	Operation             string             `json:"operation,omitempty"`
 	ImageURL              string             `json:"image_url,omitempty"`
+	StartImageURL         string             `json:"start_image_url,omitempty"`
 	EndImageURL           string             `json:"end_image_url,omitempty"`
 	Keyframes             []VideoKeyframe    `json:"keyframes,omitempty"`
 	ReasoningLevel        string             `json:"reasoning_level,omitempty"`
 	ReferenceImageURL     string             `json:"reference_image_url,omitempty"`
 	ReferenceImageURLs    []string           `json:"reference_image_urls,omitempty"`
+	ReferenceVideoURLs    []string           `json:"reference_video_urls,omitempty"`
+	ReferenceAudioURLs    []string           `json:"reference_audio_urls,omitempty"`
 	ImageURLs             []string           `json:"image_urls,omitempty"`
 	VideoURL              string             `json:"video_url,omitempty"`
 	Video                 *VideoInput        `json:"video,omitempty"`
@@ -62,6 +65,8 @@ type VideoGenerationRequest struct {
 	Ratio                 string             `json:"ratio,omitempty"`
 	OutputFormat          string             `json:"output_format,omitempty"`
 	GenerateAudio         *bool              `json:"generate_audio,omitempty"`
+	Audio                 *bool              `json:"audio,omitempty"`
+	KeepOriginalOutfit    *bool              `json:"keep_original_outfit,omitempty"`
 	EnableThinking        *bool              `json:"enable_thinking,omitempty"`
 	BitrateMode           string             `json:"bitrate_mode,omitempty"`
 	EndUserID             string             `json:"end_user_id,omitempty"`
@@ -179,6 +184,10 @@ func IsWan3DirectVideo(id string) bool {
 
 func IsH3MaxRecast(id string) bool {
 	return id == "minimax-h3-max-recast" || id == "minimax/h3-max/recast" || id == "h3-max-recast"
+}
+
+func IsRecastPro(id string) bool {
+	return id == "recast-pro" || id == "fal-ai/recast-pro" || id == "fal-recast-pro"
 }
 
 func IsH3MaxRelight(id string) bool {

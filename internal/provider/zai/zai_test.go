@@ -245,6 +245,23 @@ func TestSanitizeForZAIConfiguresGLM53FlashThinking(t *testing.T) {
 	}
 }
 
+func TestSanitizeForZAIConfiguresGLM54Thinking(t *testing.T) {
+	req := &model.ChatCompletionRequest{
+		Model:           "glm-5.4",
+		ReasoningEffort: "none",
+	}
+	sanitizeForZAI(req)
+	if req.Thinking == nil || req.Thinking.Type != "enabled" {
+		t.Fatalf("thinking = %+v, want enabled", req.Thinking)
+	}
+	if req.Thinking.ClearThinking == nil || *req.Thinking.ClearThinking {
+		t.Fatalf("clear_thinking = %v, want false", req.Thinking.ClearThinking)
+	}
+	if req.ReasoningEffort != "" {
+		t.Fatalf("reasoning_effort = %q, want empty", req.ReasoningEffort)
+	}
+}
+
 func TestSanitizeForZAIMapsDisabledThinking(t *testing.T) {
 	req := &model.ChatCompletionRequest{Model: "glm-4.6", ReasoningEffort: "none"}
 	sanitizeForZAI(req)

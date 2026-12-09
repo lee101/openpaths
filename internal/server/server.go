@@ -530,7 +530,7 @@ func New(deps *Dependencies) *Server {
 	r.GET("/account/usage/responses/{id}", scoped(accountChain, model.ScopeUsageRead)(usageH.HandleItem))
 
 	if deps.FineTuneQ != nil && len(deps.FineTuneProvs) > 0 {
-		ftH := handler.NewFineTuneHandler(deps.FineTuneQ, deps.FineTuneProvs, deps.Storage)
+		ftH := handler.NewFineTuneHandler(deps.FineTuneQ, deps.FineTuneProvs, deps.Storage, deps.Billing)
 		r.POST("/v1/files", scoped(apiKeyChain, model.ScopeFiles)(ftH.HandleUploadFile))
 		r.GET("/v1/files", scoped(apiKeyChain, model.ScopeFiles)(ftH.HandleListFiles))
 		r.POST("/v1/fine_tuning/jobs", scoped(apiKeyChain, model.ScopeFineTuning)(ftH.HandleCreateJob))

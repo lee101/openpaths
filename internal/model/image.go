@@ -34,9 +34,10 @@ type ImageGenerationRequest struct {
 	KeepOriginalAspect  *bool        `json:"keep_original_aspect,omitempty"`
 	TargetSizes         []string     `json:"target_sizes,omitempty"`
 	NumImagesPerSize    int          `json:"num_images_per_size,omitempty"`
-	Resolution          string       `json:"resolution,omitempty"`
-	SafetyTolerance     string       `json:"safety_tolerance,omitempty"`
-	DisablePUP          *bool        `json:"disable_pup,omitempty"`
+	Resolution            string       `json:"resolution,omitempty"`
+	SafetyTolerance       string       `json:"safety_tolerance,omitempty"`
+	DisablePUP            *bool        `json:"disable_pup,omitempty"`
+	EnablePromptExpansion *bool        `json:"enable_prompt_expansion,omitempty"`
 }
 
 type ImageGenerationResponse struct {

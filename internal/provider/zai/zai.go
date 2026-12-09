@@ -141,9 +141,11 @@ func sanitizeForZAI(req *model.ChatCompletionRequest) {
 	// applies here.
 	model.PromoteSystemToUser(req)
 
-	// GLM-5.3-Flash only supports enabled thinking. Keep prior reasoning blocks
-	// available for long-running tool conversations, as recommended by Z.AI.
-	if strings.HasPrefix(strings.ToLower(req.Model), "glm-5.3-flash") {
+	// GLM-5.3-Flash and GLM-5.4 only support enabled thinking (disabled returns
+	// HTTP 400 code 1210). Keep prior reasoning blocks available for
+	// long-running tool conversations, as recommended by Z.AI.
+	lowerModel := strings.ToLower(req.Model)
+	if strings.HasPrefix(lowerModel, "glm-5.3-flash") || strings.HasPrefix(lowerModel, "glm-5.4") {
 		clearThinking := false
 		if req.Thinking == nil {
 			req.Thinking = &model.ThinkingConfig{Type: "enabled", ClearThinking: &clearThinking}
