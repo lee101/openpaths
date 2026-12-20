@@ -171,7 +171,7 @@ func New(deps *Dependencies) *Server {
 
 	r.POST("/v1/chat/completions", scoped(apiKeyChain, model.ScopeChat)(chatH.HandleChatCompletion))
 	r.GET("/v1/models", scoped(apiKeyChain, model.ScopeModels)(modelsH.HandleListModels))
-	r.GET("/v1/models/{model_id}", scoped(apiKeyChain, model.ScopeModels)(modelsH.HandleGetModel))
+	r.GET("/v1/models/{model_id:*}", scoped(apiKeyChain, model.ScopeModels)(modelsH.HandleGetModel))
 	realtimeH := handler.NewRealtimeHandler(deps.Router, deps.Billing, deps.Recorder, deps.Config.Providers)
 	r.GET("/v1/realtime", scoped(realtimeChain, model.ScopeRealtime)(realtimeH.HandleRealtime))
 	log.Printf("Realtime WebSocket endpoint enabled at /v1/realtime (openai, gemini native protocol)")

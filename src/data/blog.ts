@@ -666,21 +666,26 @@ So \`openpaths/free\` is genuinely best effort in the sense that matters for an 
 
 \`GET /v1/models/{id}\` returns 200 for ids without a slash and 404 for every id that has one. \`/v1/models/gpt-5.6\` is fine; \`/v1/models/xiaomi%2Fmimo-v2.6-flash\` is a 404, and so is \`or%2Fgrok-4\`, even though all three are in the catalog.
 
-88 of 302 catalog ids contain a slash, so per-model lookup does not work for about 29 percent of the board. If your agent resolves models one at a time, filter the list endpoint instead. We are fixing the route.
+88 of 302 catalog ids contain a slash, so per-model lookup does not work for about 29 percent of the board. If your agent resolves models one at a time, filter the list endpoint instead.
+
+**Update, December 20, 2026:** fixed. \`/v1/models/{id}\` now accepts ids containing a slash, raw or %2F-encoded, so \`/v1/models/openpaths/free\` returns the model.
 
 ## API
 
 \`\`\`bash
 # What can answer a turn
-curl https://openpaths.io/v1/models \\
-  jq -r '.data[] | select(.type == "language") | .id' | head
+curl -s https://openpaths.io/v1/models -H "Authorization: Bearer $OPENPATHS_API_KEY" \\
+  | jq -r '.data[] | select(.type == "language") | .id' | head
 
 # What exists, by modality
-curl https://openpaths.io/v1/models \\
-  jq -r '[.data[].type] | group_by(.) | map({(.[0]): length}) | add'
+curl -s https://openpaths.io/v1/models -H "Authorization: Bearer $OPENPATHS_API_KEY" \\
+  | jq -r '[.data[].type] | group_by(.) | map({(.[0]): length}) | add'
 
 # The free lane
 curl https://openpaths.io/v1/chat/completions \\
+  -H "Authorization: Bearer $OPENPATHS_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
     "model": "openpaths/free",
     "messages": [{"role": "user", "content": "Say ok"}]
   }'

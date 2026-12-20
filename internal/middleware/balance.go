@@ -15,7 +15,8 @@ func BalanceCheck(engine *billing.Engine) Middleware {
 	return func(next fasthttp.RequestHandler) fasthttp.RequestHandler {
 		return func(ctx *fasthttp.RequestCtx) {
 			userID, _ := ctx.UserValue(CtxKeyUserID).(string)
-			if userID == "" {
+			// Reads (model list, job status) never spend credits.
+			if userID == "" || ctx.IsGet() || ctx.IsHead() {
 				next(ctx)
 				return
 			}

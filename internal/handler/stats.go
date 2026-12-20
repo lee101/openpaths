@@ -5,6 +5,7 @@ import (
 	"html"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/valyala/fasthttp"
 
@@ -95,6 +96,8 @@ func NewStatsHandler(statsQ *queries.StatsQueries, appQ *queries.AppQueries, pro
 	return &StatsHandler{statsQ: statsQ, appQ: appQ, probeQ: probeQ}
 }
 
+const probeRetention = 10 * 24 * time.Hour
+
 // HandleModelProbes handles GET /stats/model-probes.
 func (h *StatsHandler) HandleModelProbes(ctx *fasthttp.RequestCtx) {
 	if h.probeQ == nil {
@@ -107,6 +110,17 @@ func (h *StatsHandler) HandleModelProbes(ctx *fasthttp.RequestCtx) {
 		writeError(ctx, 500, "server_error", "Failed to get model probes")
 		return
 	}
+
+	// Live models are re-probed at least weekly; older rows belong to models
+	// that left the catalogue and would only misreport current health.
+	cutoff := time.Now().Add(-probeRetention)
+	kept := probes[:0]
+	for _, p := range probes {
+		if p.ProbedAt.After(cutoff) {
+			kept = append(kept, p)
+		}
+	}
+	probes = kept
 
 	var okCount, failCount int
 	for _, p := range probes {

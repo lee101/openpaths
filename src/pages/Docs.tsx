@@ -53,7 +53,18 @@ export function Docs() {
   const [copied, setCopied] = useState(false);
   const [tab, setTab] = useState<Tab>('chat');
   const apiBase = getAPIBaseURL();
-  const exampleKey = apiKey || 'op-...';
+  const exampleKey = apiKey || 'sk-op-...';
+  const [lang, setLang] = useState<'Python' | 'JavaScript' | 'Go' | 'cURL'>('Python');
+  const [qsCopied, setQsCopied] = useState(false);
+  const quickstart = `curl ${apiBase}/chat/completions \\
+  -H "Authorization: Bearer ${apiKey || '$OPENPATHS_API_KEY'}" \\
+  -H "Content-Type: application/json" \\
+  -d '{"model":"openpaths/free","messages":[{"role":"user","content":"Say hello in five words"}]}'`;
+  const copyQuickstart = async () => {
+    await navigator.clipboard.writeText(quickstart);
+    setQsCopied(true);
+    window.setTimeout(() => setQsCopied(false), 1500);
+  };
 
   useEffect(() => {
     const sync = () => setApiKey(getStoredAPIKey());
@@ -99,7 +110,7 @@ export function Docs() {
           </Link>
           {!apiKey && (
             <Link
-              to="/account"
+              to="/account?signup=1"
               className="inline-flex items-center gap-2 border border-white/15 px-4 py-2.5 rounded-lg text-sm font-mono text-white/80 hover:text-white hover:border-white/50 transition-colors"
               data-testid="docs-get-key"
             >
@@ -115,8 +126,42 @@ export function Docs() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_0.8fr] gap-6 mb-12">
-        <div className="border border-white/20 bg-white/[0.05] rounded-2xl p-6" data-testid="docs-code-card">
+      <div className="border border-white/20 bg-white/[0.05] rounded-2xl p-5 sm:p-6 mb-8" data-testid="docs-quickstart">
+        <h2 className="text-xl font-bold tracking-tight mb-1">Quickstart: first call in under 2 minutes</h2>
+        <p className="text-sm text-white/60 mb-5">No card needed for step 2: <code>openpaths/free</code> costs $0 and works on a new account with no balance.</p>
+        <ol className="grid gap-4 md:grid-cols-3 mb-5 text-sm">
+          <li className="rounded-xl border border-white/15 bg-black/40 p-4">
+            <div className="text-xs font-mono text-white/55 mb-1">1. Get a key</div>
+            {apiKey ? (
+              <p className="text-white/70">Signed in: your key is already filled into every example on this page.</p>
+            ) : (
+              <p className="text-white/70"><Link to="/account?signup=1" className="text-white underline underline-offset-4">Create an account</Link> with an email and password. A <code>sk-op-</code> key is generated instantly.</p>
+            )}
+          </li>
+          <li className="rounded-xl border border-white/15 bg-black/40 p-4">
+            <div className="text-xs font-mono text-white/55 mb-1">2. Make a free call</div>
+            <p className="text-white/70">Run the cURL below, or point any OpenAI SDK at <code>{apiBase}</code>.</p>
+          </li>
+          <li className="rounded-xl border border-white/15 bg-black/40 p-4">
+            <div className="text-xs font-mono text-white/55 mb-1">3. Pick any model</div>
+            <p className="text-white/70">Add credits on the <Link to="/account" className="text-white underline underline-offset-4">account page</Link> to use paid models at the <Link to="/pricing" className="text-white underline underline-offset-4">listed per-token prices</Link>. Change only the <code>model</code> field.</p>
+          </li>
+        </ol>
+        <div className="relative min-w-0">
+          <button
+            onClick={copyQuickstart}
+            className="absolute right-2 top-2 z-10 inline-flex items-center gap-1.5 border border-white/20 bg-black/80 px-2.5 py-1.5 rounded-lg text-xs font-mono text-white/70 hover:text-white"
+            data-testid="docs-quickstart-copy"
+          >
+            {qsCopied ? <Check className="w-3.5 h-3.5 text-green-400" /> : <Copy className="w-3.5 h-3.5" />}
+            {qsCopied ? 'Copied' : 'Copy'}
+          </button>
+          <CodeBlock code={quickstart} language="bash" preClassName="rounded-xl border border-white/20 bg-black/60 p-4 pr-20 text-xs leading-6 overflow-x-auto" testId="docs-quickstart-curl" />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] gap-6 mb-12">
+        <div className="min-w-0 border border-white/20 bg-white/[0.05] rounded-2xl p-5 sm:p-6" data-testid="docs-code-card">
           <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
             <div>
               <div className="text-xs font-mono text-white/55 mb-1">Base URL</div>
@@ -132,13 +177,13 @@ export function Docs() {
             </button>
           </div>
 
-          <div className="flex gap-1 mb-4 border-b border-white/20">
+          <div className="flex gap-1 mb-4 border-b border-white/20 overflow-x-auto">
             {(['chat', 'fusion', 'images', '3d', 'text-to-3d', 'videos', 'transcription'] as const).map(t => (
               <button
                 key={t}
                 onClick={() => setTab(t)}
                 data-testid={`docs-tab-${t}`}
-                className={`px-3 py-2 text-xs font-mono transition-colors border-b-2 -mb-px ${
+                className={`shrink-0 whitespace-nowrap px-3 py-2 text-xs font-mono transition-colors border-b-2 -mb-px ${
                   tab === t ? 'text-white border-white' : 'text-white/55 hover:text-white/70 border-transparent'
                 }`}
               >
@@ -149,19 +194,32 @@ export function Docs() {
 
           <div className="mb-2 text-xs font-mono text-white/55">{active.description}</div>
 
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="flex gap-1 mb-3" role="tablist" aria-label="Language">
+            {(['Python', 'JavaScript', 'Go', 'cURL'] as const).map(l => (
+              <button
+                key={l}
+                role="tab"
+                aria-selected={lang === l}
+                onClick={() => setLang(l)}
+                className={`px-2.5 py-1 rounded-md text-xs font-mono transition-colors ${lang === l ? 'bg-white text-black' : 'text-white/60 hover:text-white bg-white/[0.06]'}`}
+                data-testid={`docs-lang-${l.toLowerCase()}`}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+          <div className="min-w-0">
             {[
               { label: 'Python', language: 'python', code: active.python, testId: 'docs-python' },
               { label: 'JavaScript', language: 'javascript', code: active.javascript, testId: 'docs-javascript' },
               { label: 'Go', language: 'go', code: active.go, testId: 'docs-go' },
               { label: 'cURL', language: 'bash', code: active.curl, testId: 'docs-curl' },
             ].map(sample => (
-              <div key={sample.label}>
-                <div className="text-xs font-mono text-white/55 mb-2">{sample.label}</div>
+              <div key={sample.label} className={sample.label === lang ? 'min-w-0' : 'hidden'}>
                 <CodeBlock
                   code={sample.code}
                   language={sample.language}
-                  preClassName="rounded-xl border border-white/20 bg-black/60 p-4 text-xs leading-6"
+                  preClassName="rounded-xl border border-white/20 bg-black/60 p-4 text-xs leading-6 overflow-x-auto"
                   testId={sample.testId}
                 />
               </div>
@@ -169,13 +227,13 @@ export function Docs() {
           </div>
         </div>
 
-        <div className="border border-white/20 bg-white/[0.05] rounded-2xl p-6">
+        <div className="min-w-0 border border-white/20 bg-white/[0.05] rounded-2xl p-5 sm:p-6">
           <div className="flex items-start gap-3 mb-4">
             <KeyRound className="w-5 h-5 text-white/50 mt-0.5" />
             <div>
               <h2 className="text-xl font-bold tracking-tight mb-1">Authentication</h2>
               <p className="text-sm text-white/60 font-light">
-                Send your API key in the `Authorization` header as `Bearer op-...`.
+                Send your API key in the `Authorization` header as `Bearer sk-op-...`.
               </p>
             </div>
           </div>

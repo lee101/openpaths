@@ -21,3 +21,23 @@ func TestIsModelNotFoundError(t *testing.T) {
 		}
 	}
 }
+
+func TestIsUpstreamFaultError(t *testing.T) {
+	degraded := `{"error":{"message":"Provider returned error","code":400,"metadata":{"raw":"{\"detail\":\"Function id 'x': DEGRADED function cannot be invoked\"}"}}}`
+	cases := []struct {
+		status int
+		msg    string
+		want   bool
+	}{
+		{400, degraded, true},
+		{404, "No endpoints found for meta/x:free", true},
+		{400, "messages: field required", false},
+		{401, "Provider returned error", false},
+		{500, "Provider returned error", false},
+	}
+	for _, c := range cases {
+		if got := isUpstreamFaultError(c.status, c.msg); got != c.want {
+			t.Errorf("isUpstreamFaultError(%d,%q)=%v want %v", c.status, c.msg, got, c.want)
+		}
+	}
+}

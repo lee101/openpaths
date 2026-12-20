@@ -804,3 +804,22 @@ func TestCalculateVideoCost_VideoInputResolutionTiers(t *testing.T) {
 		}
 	}
 }
+
+func TestIsFreeChatStrict(t *testing.T) {
+	pt := NewPricingTable([]model.ModelConfig{
+		{ID: "openpaths/free", ProviderModelID: "meta/x:free", Aliases: []string{"free"}},
+		{ID: "or/a:free", ProviderModelID: "a:free"},
+		{ID: "or/paid:free", ProviderModelID: "p:free", OutputPricePer1M: 0.1},
+		{ID: "zero-not-free", ProviderModelID: "z"},
+		{ID: "img:free", ProviderModelID: "i:free", PricePerImage: 0.01},
+	})
+	for id, want := range map[string]bool{"openpaths/free": true, "free": true, "or/a:free": true, "or/paid:free": false, "zero-not-free": false, "img:free": false, "missing": false} {
+		if got := pt.IsFreeChat(id); got != want {
+			t.Errorf("IsFreeChat(%q)=%v want %v", id, got, want)
+		}
+	}
+	e := NewEngine(pt, nil)
+	if err := e.PreCheck(nil, "u", "free", 100); err != nil {
+		t.Fatal(err)
+	}
+}

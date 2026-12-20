@@ -24,7 +24,9 @@ function shortError(text: string): string {
   return oneLine.length > 90 ? `${oneLine.slice(0, 89)}…` : oneLine;
 }
 
-const STALE_MS = 30 * 60 * 1000;
+// Healthy models are re-probed weekly and failing ones daily (internal/cron/model_probe.go).
+const STALE_MS = 8 * 24 * 60 * 60 * 1000;
+const HEALTHY_SHARE = 0.9;
 
 function relativeTime(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -76,7 +78,7 @@ export function Status() {
 
   let banner: 'operational' | 'degraded' | 'unavailable' = 'unavailable';
   if (hasData) {
-    banner = failed.length === 0 && stale.length === 0 ? 'operational' : 'degraded';
+    banner = probes.length - failed.length - stale.length >= probes.length * HEALTHY_SHARE ? 'operational' : 'degraded';
   }
 
   return (
@@ -101,8 +103,10 @@ export function Status() {
           </div>
           <h1 className="text-4xl font-semibold tracking-tight md:text-5xl">System status</h1>
           <p className="mt-4 max-w-3xl text-lg leading-relaxed text-white/60">
-            Every few minutes we send a real chat completion to each routed model from production and record
-            whether it answered. This page shows those live probes - not synthetic uptime percentages.
+            We send a real chat completion to every routed chat model from production and record whether it
+            answered: daily for models that failed their last probe, weekly for healthy ones. This page shows those
+            probe results, not synthetic uptime percentages. Requests to a failing model fall back to other providers
+            where one is configured.
           </p>
         </section>
 
@@ -141,12 +145,10 @@ export function Status() {
                       banner === 'operational' ? 'text-emerald-300' : 'text-amber-300'
                     }`}
                   >
-                    {banner === 'operational'
-                      ? 'All systems operational'
-                      : `${failed.length + stale.length} of ${probes.length} probed models degraded`}
+                    {`${probes.length - failed.length - stale.length} of ${probes.length} models passed their latest probe`}
                   </div>
                   <div className="mt-1 font-mono text-xs text-white/50">
-                    {probes.filter(p => p.ok).length}/{probes.length} probes passing
+                    {failed.length} failing{stale.length ? `, ${stale.length} stale` : ''}
                     {latestProbedAt ? ` · newest probe ${relativeTime(latestProbedAt)}` : ''}
                   </div>
                 </div>
@@ -157,7 +159,7 @@ export function Status() {
               </div>
 
               {(failed.length > 0 || stale.length > 0) && (
-                <ul className="mt-4 space-y-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-6 py-4 font-mono text-sm text-amber-200/90">
+                <ul className="mt-4 space-y-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 sm:px-6 py-4 font-mono text-xs sm:text-sm text-amber-200/90 break-words [overflow-wrap:anywhere]">
                   {failed.map(p => (
                     <li key={`fail-${p.model}`}>
                       {p.model}: last probe failed ({p.error ? shortError(p.error) : `HTTP ${p.status_code}`}){' '}

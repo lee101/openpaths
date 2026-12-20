@@ -2,6 +2,8 @@ package handler
 
 import (
 	"encoding/json"
+	"net/url"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -56,7 +58,14 @@ func (h *ModelsHandler) HandleListModels(ctx *fasthttp.RequestCtx) {
 }
 
 func (h *ModelsHandler) HandleGetModel(ctx *fasthttp.RequestCtx) {
+	// Catch-all route: ids like "openpaths/free" arrive raw or %2F-encoded.
 	modelID, ok := ctx.UserValue("model_id").(string)
+	if ok {
+		if dec, err := url.PathUnescape(modelID); err == nil {
+			modelID = dec
+		}
+		modelID = strings.Trim(modelID, "/")
+	}
 	if !ok || modelID == "" {
 		writeJSON(ctx, 400, map[string]any{"error": map[string]string{"message": "model_id required"}})
 		return

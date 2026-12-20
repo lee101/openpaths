@@ -36,6 +36,8 @@ const (
 	probeDueInterval       = 24 * time.Hour
 	probeStableDueInterval = 7 * 24 * time.Hour
 	probeConcurrency       = 2
+	probeSelfLimitRetries  = 3
+	probeSelfLimitBackoff  = 30 * time.Second
 	probeSlowTimeout       = 12 * time.Minute
 	probeFastTimeout       = 3 * time.Minute
 
@@ -241,6 +243,20 @@ func (p *ModelProber) run(force bool) {
 			defer func() { <-sem }()
 
 			result := p.probeOne(ctx, cfg)
+			for attempt := 1; selfRateLimited(result) && attempt <= probeSelfLimitRetries; attempt++ {
+				select {
+				case <-time.After(time.Duration(attempt) * probeSelfLimitBackoff):
+				case <-ctx.Done():
+					return
+				}
+				result = p.probeOne(ctx, cfg)
+			}
+			if selfRateLimited(result) {
+				// Our own gateway throttled the probe key: that says nothing
+				// about the model, so keep its previous result.
+				log.Printf("model-probe: skip %s (gateway rate limit)", cfg.ID)
+				return
+			}
 			if err := p.probeQ.Upsert(ctx, result); err != nil {
 				log.Printf("model-probe: store %s: %v", cfg.ID, err)
 			}
@@ -411,4 +427,11 @@ func truncatePreview(s string, max int) string {
 		return s
 	}
 	return s[:max-3] + "..."
+}
+
+// selfRateLimited reports a 429 issued by the OpenPaths gateway's own per-key /
+// per-user limiter (not an upstream provider limit, which is a real signal).
+func selfRateLimited(r model.ModelProbeResult) bool {
+	return r.StatusCode == http.StatusTooManyRequests && r.Error != nil &&
+		strings.Contains(*r.Error, `"code":"rate_limit_exceeded"`) && r.LatencyMs < 1000
 }

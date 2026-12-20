@@ -487,3 +487,23 @@ func (pt *PricingTable) balanceCacheable(modelID string) bool {
 	cfg, ok := pt.models[modelID]
 	return ok && (cfg.SubUnitBilling || cfg.PricePer1MEmbeddings > 0)
 }
+
+// IsFreeChat reports whether a model is a zero-priced upstream free lane
+// (`:free` upstream id or openpaths/free) whose cost is $0 at any token count.
+// Zero-balance accounts may call these; every paid fallback hop is still gated.
+func (pt *PricingTable) IsFreeChat(modelID string) bool {
+	cfg, ok := pt.models[modelID]
+	if !ok || cfg == nil {
+		return false
+	}
+	if cfg.ID != "openpaths/free" && cfg.ProviderModelID != "openrouter/free" && !strings.HasSuffix(cfg.ProviderModelID, ":free") {
+		return false
+	}
+	if cfg.InputPricePer1M != 0 || cfg.OutputPricePer1M != 0 || cfg.PricePerRequest != 0 || cfg.PricePerImage != 0 ||
+		cfg.PricePerVideo != 0 || cfg.PricePerSecond != 0 || cfg.PricePerMinute != 0 || cfg.PricePerHour != 0 ||
+		cfg.PricePerMegapixel != 0 || cfg.PricePer1MEmbeddings != 0 || cfg.PricePerForecast != 0 {
+		return false
+	}
+	cost, err := pt.CalculateCost(modelID, 1_000_000, 1_000_000)
+	return err == nil && cost == 0
+}

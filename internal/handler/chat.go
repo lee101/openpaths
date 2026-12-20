@@ -692,7 +692,7 @@ func (h *ChatHandler) tryNonStreamingBYOK(
 				// or outage, e.g. Fable returning "not available, use Opus 4.8"). Fall
 				// through to the next fallback candidate instead of failing hard, so a
 				// configured fallback_models chain can take over.
-				if statusCode == 404 || isModelNotFoundError(statusCode, errMsg) {
+				if statusCode == 404 || isModelNotFoundError(statusCode, errMsg) || isUpstreamFaultError(statusCode, errMsg) {
 					return false, err
 				}
 				writeError(ctx, statusCode, "provider_error", errMsg)
@@ -775,7 +775,7 @@ func (h *ChatHandler) tryStreamingBYOK(
 			if !pe.Retryable {
 				// See tryNonStreamingBYOK: fall through on 404 so the fallback
 				// chain (e.g. Fable -> Opus during a Fable outage) can take over.
-				if statusCode == 404 || isModelNotFoundError(statusCode, errMsg) {
+				if statusCode == 404 || isModelNotFoundError(statusCode, errMsg) || isUpstreamFaultError(statusCode, errMsg) {
 					return false, err
 				}
 				writeError(ctx, statusCode, "provider_error", errMsg)
@@ -868,6 +868,22 @@ func (h *ChatHandler) tryStreamingBYOK(
 		}
 	})
 	return true, nil
+}
+
+// isUpstreamFaultError spots 4xx bodies that an aggregator (OpenRouter) uses to
+// relay a downstream provider failure, e.g. a degraded NVIDIA function. The
+// request itself was fine, so the next fallback hop should get a turn.
+func isUpstreamFaultError(statusCode int, msg string) bool {
+	if statusCode < 400 || statusCode >= 500 || statusCode == 401 || statusCode == 403 {
+		return false
+	}
+	m := strings.ToLower(msg)
+	for _, needle := range []string{"provider returned error", "function cannot be invoked", "no endpoints found"} {
+		if strings.Contains(m, needle) {
+			return true
+		}
+	}
+	return false
 }
 
 func isModelNotFoundError(statusCode int, msg string) bool {

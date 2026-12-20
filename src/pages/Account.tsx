@@ -201,7 +201,8 @@ function getBalanceTone(balanceUnits: number | null) {
 }
 
 function AuthForms({ onAuth }: { onAuth: (token: string, user: any, newApiKey?: string) => void }) {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<'login' | 'register'>(() =>
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('signup') ? 'register' : 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);

@@ -116,7 +116,7 @@ func (e *Engine) PreCheck(ctx context.Context, userID, modelID string, estimated
 // PreCheckWithInput verifies the user has positive balance covering both
 // estimated input tokens and estimated max output tokens.
 func (e *Engine) PreCheckWithInput(ctx context.Context, userID, modelID string, estimatedInputTokens, estimatedMaxOutput int) error {
-	if e.credits == nil {
+	if e.credits == nil || e.pricing.IsFreeChat(modelID) {
 		return nil
 	}
 	subUnit := estimatedInputTokens <= 0 && e.pricing.balanceCacheable(modelID) && e.balances != nil
