@@ -75,9 +75,9 @@ func TestAuditedTokenPrices(t *testing.T) {
 		"or/gpt-6.1-sol":   {2.11, 0.1055, 10.55},
 		"or/qwen3.8-max":   {2.00, 0.25, 6.00},
 		"or/gpt-5-codex":   {1.75, 0.175, 14.00},
-		// console.groq.com/docs/pricing (gpt-oss verified Aug 2026)
-		"groq/gpt-oss-120b": {0.15, 0.075, 0.60},
-		"groq/gpt-oss-20b":  {0.075, 0.0375, 0.30},
+		// console.groq.com/docs/model/openai/gpt-oss-* (verified 2026-12-21)
+		"groq/gpt-oss-120b": {0.33, 0.17, 0.71},
+		"groq/gpt-oss-20b":  {0.17, 0.09, 0.36},
 		// openrouter.ai/api/v1/models (Xiaomi's own card; no direct lane) + 5.5% OpenRouter fee
 		"xiaomi/mimo-v2.6-pro":            {0.459, 0.0038, 0.9179},
 		"xiaomi/mimo-v2.6-pro-ultraspeed": {4.5893, 0.038, 9.1785},
