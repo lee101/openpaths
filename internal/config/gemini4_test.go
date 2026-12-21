@@ -41,7 +41,8 @@ func TestGemini4ArgonDirectWithOpenRouterFallback(t *testing.T) {
 	if m.Provider != "google" || m.ProviderModelID != "gemini-4-argon" {
 		t.Errorf("route = %s/%s", m.Provider, m.ProviderModelID)
 	}
-	if m.InputPricePer1M != 2 || m.OutputPricePer1M != 10 || m.InputCacheHitPricePer1M != 0.1 {
+	// openrouter.ai endpoints google/gemini-4-argon [google-vertex/global], 2026-12-21.
+	if m.InputPricePer1M != 4 || m.OutputPricePer1M != 20 || m.InputCacheHitPricePer1M != 0.2 {
 		t.Errorf("price = %v/%v/%v", m.InputPricePer1M, m.InputCacheHitPricePer1M, m.OutputPricePer1M)
 	}
 	if len(m.FallbackModels) != 1 || m.FallbackModels[0] != "or/gemini-4-argon" {

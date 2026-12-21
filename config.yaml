@@ -253,25 +253,16 @@ models:
   - id: "muse-ember-1.1"
     provider: meta
     provider_model_id: "muse-ember-1.1"
-    # Free promotional period on Meta Model API through Dec 15, 2026 11:59 PM PST
-    # (2026-12-16T08:00:00Z). Standard Meta list pricing ($0.07 in / $0.002 cache /
-    # $0.35 out per 1M tokens) takes effect automatically at 2026-12-16T08:00:00Z.
-    input_price_per_1m: 0
-    input_cache_hit_price_per_1m: 0
-    output_price_per_1m: 0
-    scheduled_token_pricing:
-      effective_at: "2026-12-16T08:00:00Z"
-      off_peak_input_price_per_1m: 0.07
-      off_peak_input_cache_hit_price_per_1m: 0.002
-      off_peak_output_price_per_1m: 0.35
+    # Meta list price (free promo ended 2026-12-16T08:00:00Z).
+    input_price_per_1m: 0.07
+    input_cache_hit_price_per_1m: 0.002
+    output_price_per_1m: 0.35
     aliases: ["muse-ember", "muse-1.1", "meta/muse-ember-1.1", "meta-muse-ember", "meta-muse-ember-1.1"]
     context_window: 1048576
     max_output_tokens: 524288
     supports_streaming: true
     supports_tools: true
     supports_vision: true
-    fallback_models:
-      - "or/muse-ember-1.1:free"
 
   - id: "muse-spark-1.3"
     provider: meta
@@ -2843,9 +2834,9 @@ models:
   - id: "gemini-4-argon"
     provider: google
     provider_model_id: "gemini-4-argon"
-    input_price_per_1m: 2.00
-    input_cache_hit_price_per_1m: 0.10
-    output_price_per_1m: 10.00
+    input_price_per_1m: 4.00
+    input_cache_hit_price_per_1m: 0.20
+    output_price_per_1m: 20.00
     aliases: ["gemini-4", "gemini-4-argon-high", "google/gemini-4-argon"]
     context_window: 1048576
     max_output_tokens: 65536
@@ -3862,9 +3853,9 @@ models:
   - id: "groq/gpt-oss-120b"
     provider: groq
     provider_model_id: "openai/gpt-oss-120b"
-    input_price_per_1m: 0.15
-    input_cache_hit_price_per_1m: 0.075
-    output_price_per_1m: 0.60
+    input_price_per_1m: 0.33
+    input_cache_hit_price_per_1m: 0.17
+    output_price_per_1m: 0.71
     aliases: ["groq-gpt-oss-120b"]
     context_window: 131072
     max_output_tokens: 16384
@@ -3875,9 +3866,9 @@ models:
   - id: "groq/gpt-oss-20b"
     provider: groq
     provider_model_id: "openai/gpt-oss-20b"
-    input_price_per_1m: 0.075
-    input_cache_hit_price_per_1m: 0.0375
-    output_price_per_1m: 0.30
+    input_price_per_1m: 0.17
+    input_cache_hit_price_per_1m: 0.09
+    output_price_per_1m: 0.36
     aliases: ["groq-gpt-oss-20b"]
     context_window: 131072
     max_output_tokens: 16384
@@ -3888,8 +3879,9 @@ models:
   - id: "llama-3.3-70b-versatile"
     provider: groq
     provider_model_id: "openai/gpt-oss-120b"
-    input_price_per_1m: 0.15
-    output_price_per_1m: 0.60
+    input_price_per_1m: 0.33
+    input_cache_hit_price_per_1m: 0.17
+    output_price_per_1m: 0.71
     aliases: ["llama-70b"]
     context_window: 131072
     max_output_tokens: 16384
@@ -3902,8 +3894,9 @@ models:
   - id: "llama-3.1-8b-instant"
     provider: groq
     provider_model_id: "openai/gpt-oss-20b"
-    input_price_per_1m: 0.075
-    output_price_per_1m: 0.30
+    input_price_per_1m: 0.17
+    input_cache_hit_price_per_1m: 0.09
+    output_price_per_1m: 0.36
     aliases: ["llama-8b"]
     context_window: 131072
     max_output_tokens: 16384
@@ -3914,7 +3907,7 @@ models:
     deprecated_note: "Groq decommissioned llama-3.1-8b-instant on 2026-08-16; compatibility route uses Groq gpt-oss-20b."
 
   # --- OpenRouter (fallback access to any model) ---
-  # openrouter: in=2 out=10 cache=0.1 per 1M, +5.5% fee
+  # openrouter: in=4 out=20 cache=0.2 per 1M, +5.5% fee
   - id: "or/gemini-4-carbon"
     provider: openrouter
     provider_model_id: "google/gemini-4-carbon"
@@ -3928,13 +3921,13 @@ models:
     supports_tools: true
     supports_vision: true
 
-  # openrouter: in=2 out=10 cache=0.1 per 1M, +5.5% fee
+  # openrouter: in=4 out=20 cache=0.2 per 1M, +5.5% fee
   - id: "or/gemini-4-argon"
     provider: openrouter
     provider_model_id: "google/gemini-4-argon"
-    input_price_per_1m: 2.11
-    input_cache_hit_price_per_1m: 0.1055
-    output_price_per_1m: 10.55
+    input_price_per_1m: 4.22
+    input_cache_hit_price_per_1m: 0.211
+    output_price_per_1m: 21.1
     aliases: ["openrouter/gemini-4-argon", "openrouter/google/gemini-4-argon"]
     context_window: 1048576
     max_output_tokens: 65536
@@ -4284,7 +4277,7 @@ models:
     supports_tools: true
     supports_vision: true
 
-  # openrouter: in=0.192 out=16 cache=0.182 per 1M, +5.5% fee
+  # openrouter: in=0.192 out=15.9 cache=0.182 per 1M, +5.5% fee
   - id: "or/kimi-k3"
     provider: openrouter
     provider_model_id: "moonshotai/kimi-k3"
@@ -4298,7 +4291,7 @@ models:
     supports_tools: true
     supports_vision: true
 
-  # openrouter: in=0.2403 out=8.4023 cache=0.2 per 1M, +5.5% fee
+  # openrouter: in=0.2298 out=8.991 cache=0.1721 per 1M, +5.5% fee
   - id: "or/kimi-k3.1-pro"
     provider: openrouter
     provider_model_id: "moonshotai/kimi-k3.1-pro"
@@ -4743,7 +4736,7 @@ models:
     supports_vision: true
     default_reasoning_effort: "max"
 
-  # openrouter: in=0.0699 out=1.4 cache=0.0689 per 1M, +5.5% fee
+  # openrouter: in=0.0774 out=1.554 cache=0.0765 per 1M, +5.5% fee
   - id: "or/glm-5.3"
     provider: openrouter
     provider_model_id: "z-ai/glm-5.3"
@@ -4888,19 +4881,19 @@ models:
     supports_vision: true
     fallback_models: ["or/inkling-2-small"]
 
-  # openrouter: in=1 out=4.05 cache=0.17 per 1M, +5.5% fee
+  # openrouter: in=1.2 out=5 cache=0.27 per 1M, +5.5% fee
   - id: "or/inkling"
     provider: openrouter
     provider_model_id: "thinkingmachines/inkling"
-    input_price_per_1m: 1.055
-    output_price_per_1m: 4.2728
+    input_price_per_1m: 1.266
+    output_price_per_1m: 5.275
     context_window: 524288
     max_output_tokens: 32768
     supports_streaming: true
     supports_tools: true
     supports_vision: true
 
-  # openrouter: in=0.075 out=0.3 cache=0.015 per 1M, +5.5% fee
+  # openrouter: in=0.0248 out=0.099 cache=0.0118 per 1M, +5.5% fee
   - id: "or/inkling-2-mini"
     provider: openrouter
     provider_model_id: "thinkingmachines/inkling-2-mini"
@@ -4914,7 +4907,7 @@ models:
     supports_tools: true
     supports_vision: true
 
-  # openrouter: in=0.3 out=1 cache=0.03 per 1M, +5.5% fee
+  # openrouter: in=0.15 out=0.5 cache=0.03 per 1M, +5.5% fee
   - id: "or/inkling-2-small"
     provider: openrouter
     provider_model_id: "thinkingmachines/inkling-2-small"
@@ -5420,40 +5413,29 @@ models:
   # --- BEGIN openrouter-sync: generated by scripts/sync-openrouter-models.py; edit openrouter-sync.json, not this block ---
   - id: "openpaths/free"
     provider: openrouter
-    provider_model_id: "meta/muse-ember-1.1:free"
+    provider_model_id: "nvidia/nemotron-3-ultra-550b-a55b:free"
     input_price_per_1m: 0
     output_price_per_1m: 0
     aliases: ["free", "openpaths-free", "free-latest", "openpaths-auto-free"]
-    context_window: 1048576
-    max_output_tokens: 524288
+    context_window: 1000000
+    max_output_tokens: 65536
     supports_streaming: true
     supports_tools: true
-    supports_vision: true
+    supports_vision: false
     fallback_models:
-      - "or/nemotron-3-ultra-550b-a55b:free"
       - "or/nemotron-3.5-super-vl:free"
       - "or/gemma-4-31b-it:free"
       - "or/nemotron-3.5-lightning:free"
       - "or/gemma-4-26b-a4b-it:free"
-      - "or/ling-3.2-flash:free"
-      - "or/particle-1:free"
-      - "or/ernie-5.5-flash-preview:free"
+      - "or/intellect-4:free"
+      - "or/glm-5.3:free"
+      - "or/glm-latest:free"
+      - "or/toolcall:free"
       - "or/lfm-3-1.7b:free"
-      - "or/flint-v1.0:free"
+      - "or/flint-v1.1:free"
+      - "or/flint-latest:free"
       - "or/nemotron-3-nano-omni-30b-a3b-reasoning:free"
       - "or/openrouter-free"
-
-  - id: "or/muse-ember-1.1:free"
-    provider: openrouter
-    provider_model_id: "meta/muse-ember-1.1:free"
-    input_price_per_1m: 0
-    output_price_per_1m: 0
-    aliases: ["meta/muse-ember-1.1:free", "openrouter/meta/muse-ember-1.1:free"]
-    context_window: 1048576
-    max_output_tokens: 524288
-    supports_streaming: true
-    supports_tools: true
-    supports_vision: true
 
   - id: "or/nemotron-3-ultra-550b-a55b:free"
     provider: openrouter
@@ -5515,38 +5497,50 @@ models:
     supports_tools: true
     supports_vision: true
 
-  - id: "or/ling-3.2-flash:free"
+  - id: "or/intellect-4:free"
     provider: openrouter
-    provider_model_id: "inclusionai/ling-3.2-flash:free"
+    provider_model_id: "prime-intellect/intellect-4:free"
     input_price_per_1m: 0
     output_price_per_1m: 0
-    aliases: ["inclusionai/ling-3.2-flash:free", "openrouter/inclusionai/ling-3.2-flash:free"]
-    context_window: 1048576
-    max_output_tokens: 262144
-    supports_streaming: true
-    supports_tools: true
-    supports_vision: true
-
-  - id: "or/particle-1:free"
-    provider: openrouter
-    provider_model_id: "particle-ai/particle-1:free"
-    input_price_per_1m: 0
-    output_price_per_1m: 0
-    aliases: ["particle-ai/particle-1:free", "openrouter/particle-ai/particle-1:free"]
+    aliases: ["prime-intellect/intellect-4:free", "openrouter/prime-intellect/intellect-4:free"]
     context_window: 1048576
     max_output_tokens: 131072
     supports_streaming: true
     supports_tools: true
-    supports_vision: true
+    supports_vision: false
 
-  - id: "or/ernie-5.5-flash-preview:free"
+  - id: "or/glm-5.3:free"
     provider: openrouter
-    provider_model_id: "baidu/ernie-5.5-flash-preview:free"
+    provider_model_id: "z-ai/glm-5.3:free"
     input_price_per_1m: 0
     output_price_per_1m: 0
-    aliases: ["baidu/ernie-5.5-flash-preview:free", "openrouter/baidu/ernie-5.5-flash-preview:free"]
-    context_window: 1024000
-    max_output_tokens: 921600
+    aliases: ["z-ai/glm-5.3:free", "openrouter/z-ai/glm-5.3:free"]
+    context_window: 1048576
+    max_output_tokens: 943718
+    supports_streaming: true
+    supports_tools: true
+    supports_vision: false
+
+  - id: "or/glm-latest:free"
+    provider: openrouter
+    provider_model_id: "~z-ai/glm-latest:free"
+    input_price_per_1m: 0
+    output_price_per_1m: 0
+    aliases: ["~z-ai/glm-latest:free", "openrouter/~z-ai/glm-latest:free"]
+    context_window: 1048576
+    max_output_tokens: 943718
+    supports_streaming: true
+    supports_tools: true
+    supports_vision: false
+
+  - id: "or/toolcall:free"
+    provider: openrouter
+    provider_model_id: "scaledown/toolcall:free"
+    input_price_per_1m: 0
+    output_price_per_1m: 0
+    aliases: ["scaledown/toolcall:free", "openrouter/scaledown/toolcall:free"]
+    context_window: 1000000
+    max_output_tokens: 900000
     supports_streaming: true
     supports_tools: true
     supports_vision: false
@@ -5563,12 +5557,24 @@ models:
     supports_tools: true
     supports_vision: false
 
-  - id: "or/flint-v1.0:free"
+  - id: "or/flint-v1.1:free"
     provider: openrouter
-    provider_model_id: "recursive/flint-v1.0:free"
+    provider_model_id: "recursive/flint-v1.1:free"
     input_price_per_1m: 0
     output_price_per_1m: 0
-    aliases: ["recursive/flint-v1.0:free", "openrouter/recursive/flint-v1.0:free"]
+    aliases: ["recursive/flint-v1.1:free", "openrouter/recursive/flint-v1.1:free"]
+    context_window: 262144
+    max_output_tokens: 235929
+    supports_streaming: true
+    supports_tools: true
+    supports_vision: false
+
+  - id: "or/flint-latest:free"
+    provider: openrouter
+    provider_model_id: "~recursive/flint-latest:free"
+    input_price_per_1m: 0
+    output_price_per_1m: 0
+    aliases: ["~recursive/flint-latest:free", "openrouter/~recursive/flint-latest:free"]
     context_window: 262144
     max_output_tokens: 235929
     supports_streaming: true
@@ -5695,20 +5701,6 @@ models:
     supports_tools: true
     supports_vision: false
 
-  # openrouter: in=0.06 out=0.18 cache=0.012 per 1M, +5.5% fee
-  - id: "or/ling-3.0-flash-vl"
-    provider: openrouter
-    provider_model_id: "inclusionai/ling-3.0-flash-vl"
-    input_price_per_1m: 0.0633
-    input_cache_hit_price_per_1m: 0.0127
-    output_price_per_1m: 0.1899
-    aliases: ["inclusionai/ling-3.0-flash-vl", "openrouter/inclusionai/ling-3.0-flash-vl", "ling-3.0-flash-vl"]
-    context_window: 131072
-    max_output_tokens: 32768
-    supports_streaming: true
-    supports_tools: true
-    supports_vision: true
-
   # openrouter: in=0.075 out=0.225 cache=0.015 per 1M, +5.5% fee
   - id: "or/ling-3.1-flash"
     provider: openrouter
@@ -5821,48 +5813,7 @@ models:
     supports_tools: true
     supports_vision: true
 
-  # openrouter: in=0.3 out=2.5 cache=0 per 1M, +5.5% fee
-  - id: "or/moondream3.1-9b-a2b"
-    provider: openrouter
-    provider_model_id: "moondream/moondream3.1-9b-a2b"
-    input_price_per_1m: 0.3165
-    output_price_per_1m: 2.6375
-    aliases: ["moondream/moondream3.1-9b-a2b", "openrouter/moondream/moondream3.1-9b-a2b", "moondream3.1-9b-a2b"]
-    context_window: 32000
-    max_output_tokens: 4096
-    supports_streaming: true
-    supports_tools: false
-    supports_vision: true
-
-  # openrouter: in=0.025 out=0.1 cache=0.0025 per 1M, +5.5% fee
-  - id: "or/nex-n2.5-mini"
-    provider: openrouter
-    provider_model_id: "nex-agi/nex-n2.5-mini"
-    input_price_per_1m: 0.0264
-    input_cache_hit_price_per_1m: 0.0027
-    output_price_per_1m: 0.1055
-    aliases: ["nex-agi/nex-n2.5-mini", "openrouter/nex-agi/nex-n2.5-mini", "nex-n2.5-mini"]
-    context_window: 262144
-    max_output_tokens: 235929
-    supports_streaming: true
-    supports_tools: false
-    supports_vision: true
-
-  # openrouter: in=0.075 out=0.25 cache=0.015 per 1M, +5.5% fee
-  - id: "or/nex-n2.5-pro"
-    provider: openrouter
-    provider_model_id: "nex-agi/nex-n2.5-pro"
-    input_price_per_1m: 0.0792
-    input_cache_hit_price_per_1m: 0.0159
-    output_price_per_1m: 0.2638
-    aliases: ["nex-agi/nex-n2.5-pro", "openrouter/nex-agi/nex-n2.5-pro", "nex-n2.5-pro"]
-    context_window: 262144
-    max_output_tokens: 235929
-    supports_streaming: true
-    supports_tools: true
-    supports_vision: true
-
-  # openrouter: in=0.05 out=0.2 cache=0.01 per 1M, +5.5% fee
+  # openrouter: in=0.025 out=0.1 cache=0.005 per 1M, +5.5% fee
   - id: "or/nemotron-3.5-lightning"
     provider: openrouter
     provider_model_id: "nvidia/nemotron-3.5-lightning"
@@ -5870,7 +5821,7 @@ models:
     input_cache_hit_price_per_1m: 0.0106
     output_price_per_1m: 0.211
     aliases: ["nvidia/nemotron-3.5-lightning", "openrouter/nvidia/nemotron-3.5-lightning", "nemotron-3.5-lightning"]
-    context_window: 1048576
+    context_window: 262144
     max_output_tokens: 235929
     supports_streaming: true
     supports_tools: true
@@ -6007,7 +5958,7 @@ models:
     supports_tools: true
     supports_vision: true
 
-  # openrouter: in=0.25 out=1 cache=0.05 per 1M, +5.5% fee
+  # openrouter: in=0.125 out=0.4 cache=0.015 per 1M, +5.5% fee
   - id: "or/beam-1.0-501b-a23b"
     provider: openrouter
     provider_model_id: "reflection/beam-1.0-501b-a23b"
@@ -6049,62 +6000,6 @@ models:
     aliases: ["sakana/fugu-ultra-v2", "openrouter/sakana/fugu-ultra-v2", "fugu-ultra-v2"]
     context_window: 1000000
     max_output_tokens: 128000
-    supports_streaming: true
-    supports_tools: true
-    supports_vision: true
-
-  # openrouter: in=1 out=2.7 cache=0.1 per 1M, +5.5% fee
-  - id: "or/step-5-preview"
-    provider: openrouter
-    provider_model_id: "stepfun/step-5-preview"
-    input_price_per_1m: 1.055
-    input_cache_hit_price_per_1m: 0.1055
-    output_price_per_1m: 2.8485
-    aliases: ["stepfun/step-5-preview", "openrouter/stepfun/step-5-preview", "step-5-preview"]
-    context_window: 1000000
-    max_output_tokens: 64000
-    supports_streaming: true
-    supports_tools: true
-    supports_vision: true
-
-  # openrouter: in=0.834 out=2.501 cache=0.042 per 1M, +5.5% fee
-  - id: "or/hy4-preview"
-    provider: openrouter
-    provider_model_id: "tencent/hy4-preview"
-    input_price_per_1m: 0.8799
-    input_cache_hit_price_per_1m: 0.0444
-    output_price_per_1m: 2.6386
-    aliases: ["tencent/hy4-preview", "openrouter/tencent/hy4-preview", "hy4-preview"]
-    context_window: 1048576
-    max_output_tokens: 64000
-    supports_streaming: true
-    supports_tools: true
-    supports_vision: false
-
-  # openrouter: in=0.8 out=3.2 cache=0.03 per 1M, +5.5% fee
-  - id: "or/pareto-26.10"
-    provider: openrouter
-    provider_model_id: "unbiased/pareto-26.10"
-    input_price_per_1m: 0.844
-    input_cache_hit_price_per_1m: 0.0317
-    output_price_per_1m: 3.376
-    aliases: ["unbiased/pareto-26.10", "openrouter/unbiased/pareto-26.10", "pareto-26.10"]
-    context_window: 1048576
-    max_output_tokens: 131072
-    supports_streaming: true
-    supports_tools: true
-    supports_vision: true
-
-  # openrouter: in=2.5 out=7.5 cache=0.25 per 1M, +5.5% fee
-  - id: "or/pareto-26.9"
-    provider: openrouter
-    provider_model_id: "unbiased/pareto-26.9"
-    input_price_per_1m: 2.6375
-    input_cache_hit_price_per_1m: 0.2638
-    output_price_per_1m: 7.9125
-    aliases: ["unbiased/pareto-26.9", "openrouter/unbiased/pareto-26.9", "pareto-26.9"]
-    context_window: 262144
-    max_output_tokens: 131072
     supports_streaming: true
     supports_tools: true
     supports_vision: true
@@ -6354,8 +6249,9 @@ models:
   - id: "mixtral-8x7b-32768"
     provider: groq
     provider_model_id: "openai/gpt-oss-120b"
-    input_price_per_1m: 0.15
-    output_price_per_1m: 0.60
+    input_price_per_1m: 0.33
+    input_cache_hit_price_per_1m: 0.17
+    output_price_per_1m: 0.71
     aliases: ["mixtral"]
     context_window: 131072
     max_output_tokens: 16384
