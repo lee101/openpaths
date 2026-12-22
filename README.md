@@ -168,7 +168,7 @@ Provider key creation scripts live in `rotation/`. They create a new supported p
 | `tools`, `tool_choice` | Full support | Function/tool calling |
 | `response_format` | Full support | Structured outputs / JSON mode where supported |
 | `reasoning_effort` | Full support | Supported values: `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`, `auto` (provider capabilities are normalized) |
-| `routing_strategy` | Full support | `price` (default), `config`, or `fastest`. `price` sorts the resolved fallback chain by blended token price; `config` preserves catalogue order; use `openpaths/auto-fast` for latency-biased routing. |
+| `routing_strategy` | Full support | `price` (default) sorts the resolved fallback chain by blended token price. `config` and `fastest` preserve catalogue order. Select `openpaths/auto-fast` for a latency-biased route. |
 | `thinking` | Provider-specific | Passed through for direct DeepSeek V4 models; mapped for Anthropic-compatible requests |
 
 `reasoning_effort` can be set directly on compatible OpenAI-format requests:
@@ -184,7 +184,7 @@ Provider key creation scripts live in `rotation/`. They create a new supported p
 }
 ```
 
-Use `openpaths/auto` as the default — OpenPaths picks the backend from your prompt, then orders viable fallback candidates by price unless you pass `"routing_strategy": "config"`. Use `openpaths/auto-code`, `openpaths/auto-fast`, `openpaths/auto-cheap`, `openpaths/auto-reasoning`, `openpaths/auto-vision`, or `openpaths/auto-image` when you want a modality bias. Set `reasoning_effort: "auto"` on direct thinking models or use `openpaths/auto-reasoning` to route reasoning depth automatically.
+With `openpaths/auto`, OpenPaths picks the backend from your prompt and orders viable fallback candidates by price. Set `routing_strategy` to `config` or `fastest` to preserve catalogue order. Choose `openpaths/auto-fast` for latency-biased model selection, or use `openpaths/auto-code`, `openpaths/auto-cheap`, `openpaths/auto-reasoning`, `openpaths/auto-vision`, or `openpaths/auto-image` for other route preferences. Set `reasoning_effort: "auto"` on direct thinking models or use `openpaths/auto-reasoning` to route reasoning depth automatically.
 
 Provider latency, time-to-first-token, and throughput are recorded in `usage_logs` and surfaced at `/stats`. Thinking Machines is registered as provider `thinkingmachines` (Tinker's OpenAI-compatible API), but with no `TINKER_API_KEY` configured the Inkling ids are served from the open weights: `inkling-small` (276B/12B active, $0.50/$1.20), `thinkingmachines/inkling` (975B/41B, $1.00/$4.05), and the second-generation `inkling-2-small` (594B/17B, $0.30/$1.00) on Together, with `or/inkling-2-mini` (26.4B/3.4B active, $0.1055/$0.422) and OpenRouter fallbacks for the Together routes. Inference.net is registered as provider `inference_net` with Nemotron 3 Super, Schematron, ClipTagger, GPT-OSS, Llama, DeepSeek, Qwen, Gemma, and Mistral routes. As of June 29, 2026 its `/v1/models` response for the configured key did not advertise `glm-5.2`, so GLM-5.2 remains routed through Z.ai rather than adding a failing Inference.net fallback.
 
