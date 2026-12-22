@@ -18,6 +18,7 @@ import { modelJsonLd, withMeta, type StaticMeta } from './lib/staticMeta';
 import { allPricingSeo } from '../src/lib/llmPricingSeo';
 import { faqLd } from '../src/lib/seoSchema';
 import { apiPrerenderRoutes } from '../src/lib/apiPagesSeo';
+import { localApiPrerenderRoutes } from '../src/data/localApis';
 
 const DIST_DIR = process.env.DIST_DIR || 'dist';
 
@@ -128,6 +129,7 @@ const routes: StaticMeta[] = [
     links: page.links,
   })),
   ...apiPrerenderRoutes(),
+  ...localApiPrerenderRoutes(),
   ...catalogModels.map(model => ({
     path: `/models/${encodeURIComponent(model.id)}`,
     title: modelSeoTitle(model),

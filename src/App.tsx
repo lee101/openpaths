@@ -55,6 +55,8 @@ const UsageImages = lazy(() => import('./pages/UsageSearch').then(module => ({ d
 const ArtTag = lazy(() => import('./pages/ArtTag').then(module => ({ default: module.ArtTag })));
 const ApiHub = lazy(() => import('./pages/ApiCapability').then(module => ({ default: module.ApiHub })));
 const ApiCapability = lazy(() => import('./pages/ApiCapability').then(module => ({ default: module.ApiCapability })));
+const LocalApiHub = lazy(() => import('./pages/LocalApi').then(module => ({ default: module.LocalApiHub })));
+const LocalApiDetail = lazy(() => import('./pages/LocalApi').then(module => ({ default: module.LocalApiDetail })));
 const ModelVs = lazy(() => import('./pages/ApiCapability').then(module => ({ default: module.ModelVs })));
 const NotFound = lazy(() => import('./pages/NotFound').then(module => ({ default: module.NotFound })));
 const Prompts = lazy(() => import('./pages/Prompts').then(module => ({ default: module.Prompts })));
@@ -114,6 +116,10 @@ export default function App() {
           <Route path="fusion" element={<Fusion />} />
           <Route path="compound" element={<Compound />} />
           <Route path="api" element={<ApiHub />} />
+          <Route path="api/mesh" element={<LocalApiHub group="mesh" />} />
+          <Route path="api/mesh/:op" element={<LocalApiDetail />} />
+          <Route path="api/mojo" element={<LocalApiHub group="mojo" />} />
+          <Route path="api/mojo/:slug" element={<LocalApiDetail />} />
           <Route path="api/:slug" element={<ApiCapability />} />
           <Route path="vs/:pair" element={<ModelVs />} />
           <Route path="tools" element={<Tools />} />

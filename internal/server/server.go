@@ -286,7 +286,13 @@ func New(deps *Dependencies) *Server {
 	log.Printf("Speech generation endpoint enabled")
 
 	embeddingH := handler.NewEmbeddingHandler(deps.Router, deps.Billing, deps.Recorder, deps.Embedders)
-	r.POST("/v1/embeddings", scoped(apiKeyChain, model.ScopeEmbeddings)(embeddingH.HandleEmbedding))
+	localH := handler.NewLocalAPIHandler(deps.Billing, deps.Recorder)
+	r.POST("/v1/embeddings", scoped(apiKeyChain, model.ScopeEmbeddings)(localH.WrapEmbeddings(embeddingH.HandleEmbedding)))
+	r.GET("/v1/local-apis", publicChain(localH.HandleCatalog))
+	r.POST("/v1/3d/mesh/{op}", trackLongRequest(scoped(apiKeyChain, model.Scope3D)(localH.HandleMesh)))
+	r.POST("/v1/rerank", scoped(apiKeyChain, model.ScopeEmbeddings)(localH.HandleRerank))
+	r.POST("/v1/moderations/image", scoped(apiKeyChain, model.ScopeEmbeddings)(localH.HandleImageModeration))
+	log.Printf("Local APIs: simplexgen mesh enabled=%t, modeld enabled=%t", localH.MeshEnabled(), localH.MojoEnabled())
 	decisionH := handler.NewDecisionHandler(deps.Router, deps.Billing, deps.Recorder, deps.Embedders)
 	r.POST("/v1/systemone", scoped(apiKeyChain, model.ScopeEmbeddings)(decisionH.HandleDecision))
 	r.POST("/v1/decisions", scoped(apiKeyChain, model.ScopeEmbeddings)(decisionH.HandleDecision))
@@ -298,7 +304,7 @@ func New(deps *Dependencies) *Server {
 	var transcriptionH *handler.TranscriptionHandler
 	if len(deps.Transcribers) > 0 {
 		transcriptionH = handler.NewTranscriptionHandler(deps.Router, deps.Billing, deps.Transcribers, deps.Recorder)
-		r.POST("/v1/audio/transcriptions", scoped(apiKeyChain, model.ScopeAudio)(transcriptionH.HandleTranscription))
+		r.POST("/v1/audio/transcriptions", scoped(apiKeyChain, model.ScopeAudio)(localH.WrapTranscriptions(transcriptionH.HandleTranscription)))
 		r.POST("/v1/stt", scoped(apiKeyChain, model.ScopeAudio)(transcriptionH.HandleTranscription))
 		log.Printf("Transcription endpoint enabled (%d providers)", len(deps.Transcribers))
 	}

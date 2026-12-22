@@ -78,6 +78,23 @@ func buildOpenAPI() []byte {
 				"parameters": []map[string]any{{"name": "model_id", "in": "path", "required": true, "schema": str}},
 				"responses":  okResp("Model"),
 			}},
+			"/v1/3d/mesh/{op}": map[string]any{"post": map[string]any{
+				"operationId": "processMesh", "summary": "Process a mesh (simplify, repair, voxelize, retopo, parameterize, remesh, smooth, subdivide, ...); see GET /v1/local-apis", "tags": []string{"3D"},
+				"parameters":  []map[string]any{{"name": "op", "in": "path", "required": true, "schema": str}},
+				"requestBody": jsonBody("mesh", "MeshRequest"), "responses": okResp("Processed mesh URL"),
+			}},
+			"/v1/rerank": map[string]any{"post": map[string]any{
+				"operationId": "rerank", "summary": "Rerank documents for a query (ms-marco-minilm-l6-v2)", "tags": []string{"Embeddings"},
+				"requestBody": jsonBody("rerank", "RerankRequest"), "responses": okResp("Ranked results"),
+			}},
+			"/v1/moderations/image": map[string]any{"post": map[string]any{
+				"operationId": "moderateImage", "summary": "NSFW image moderation", "tags": []string{"Moderation"},
+				"requestBody": map[string]any{"required": true, "content": map[string]any{"application/json": map[string]any{"schema": obj(map[string]any{"images_base64": map[string]any{"oneOf": []map[string]any{{"type": "string"}, {"type": "array", "items": str}}}}, "images_base64")}}},
+				"responses":   okResp("Moderation scores"),
+			}},
+			"/v1/local-apis": map[string]any{"get": map[string]any{
+				"operationId": "listLocalApis", "summary": "List first-party mesh and Mojo model APIs with prices", "tags": []string{"Models"}, "security": []map[string][]string{}, "responses": okResp("Catalog"),
+			}},
 			"/mcp": map[string]any{"post": map[string]any{
 				"operationId": "mcpJsonRpc", "summary": "Model Context Protocol JSON-RPC endpoint", "tags": []string{"MCP"},
 				"requestBody": map[string]any{"required": true, "content": map[string]any{"application/json": map[string]any{"schema": map[string]any{"type": "object"}}}},
@@ -98,6 +115,8 @@ func buildOpenAPI() []byte {
 					"messages":   map[string]any{"type": "array", "items": map[string]any{"type": "object"}},
 				}, "model", "messages"),
 				"EmbeddingRequest": obj(map[string]any{"model": str, "input": map[string]any{"oneOf": []map[string]any{{"type": "string"}, {"type": "array", "items": str}}}}, "model", "input"),
+				"MeshRequest":      obj(map[string]any{"model_url": map[string]any{"type": "string", "description": "Public URL to .glb/.obj/.stl/.ply"}, "ratio": map[string]any{"type": "number"}, "target_faces": map[string]any{"type": "integer"}, "voxel_size": map[string]any{"type": "number"}, "output_format": str, "params": map[string]any{"type": "object"}}, "model_url"),
+				"RerankRequest":    obj(map[string]any{"query": str, "documents": map[string]any{"type": "array", "items": str}, "top_n": map[string]any{"type": "integer"}}, "query", "documents"),
 				"ImageRequest":     obj(map[string]any{"model": str, "prompt": str, "size": str, "n": map[string]any{"type": "integer"}}, "model", "prompt"),
 			},
 		},

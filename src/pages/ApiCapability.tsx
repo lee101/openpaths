@@ -72,6 +72,16 @@ export function ApiHub() {
             </Link>
           ))}
         </div>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <Link to="/api/mesh" className="group rounded-xl border border-white/20 bg-white/[0.05] p-5 transition-colors hover:border-white/45 hover:bg-white/[0.07]">
+            <h2 className="text-lg font-semibold tracking-tight">3D mesh processing</h2>
+            <p className="mt-2 text-sm leading-relaxed text-white/60">Simplify, repair, retopologize, remesh and UV-unwrap GLB/OBJ/STL/PLY meshes. From $0.02 per call.</p>
+          </Link>
+          <Link to="/api/mojo" className="group rounded-xl border border-white/20 bg-white/[0.05] p-5 transition-colors hover:border-white/45 hover:bg-white/[0.07]">
+            <h2 className="text-lg font-semibold tracking-tight">Mojo CPU models</h2>
+            <p className="mt-2 text-sm leading-relaxed text-white/60">E5 embeddings, MiniLM rerank, NSFW image moderation and Whisper tiny.en at low per-use prices.</p>
+          </Link>
+        </div>
         <div className="mt-14 border-t border-white/20 pt-10">
           <h2 className="text-2xl font-bold tracking-tight">Head-to-head comparisons</h2>
           <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">

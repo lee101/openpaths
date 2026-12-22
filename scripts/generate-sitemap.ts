@@ -8,6 +8,7 @@ import { TOOLS } from '../src/data/tools';
 import { allPricingSeo } from '../src/lib/llmPricingSeo';
 import { useCases } from '../src/data/useCases';
 import { apiSitemapPaths } from '../src/lib/apiPagesSeo';
+import { localApiSitemapPaths } from '../src/data/localApis';
 
 const BASE_URL = 'https://openpaths.io';
 
@@ -35,6 +36,7 @@ const entries: SitemapEntry[] = [
   { path: '/tools', changefreq: 'weekly', priority: '0.8' },
   ...TOOLS.map(tool => ({ path: tool.path, changefreq: 'monthly' as const, priority: '0.7' })),
   ...apiSitemapPaths().map(page => ({ path: page.path, changefreq: 'weekly' as const, priority: page.priority })),
+  ...localApiSitemapPaths().map(path => ({ path, changefreq: 'weekly' as const, priority: '0.7' })),
   { path: '/art', changefreq: 'daily', priority: '0.7' },
   { path: '/stats', changefreq: 'weekly', priority: '0.6' },
   { path: '/apps/', changefreq: 'daily', priority: '0.7' },
