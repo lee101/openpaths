@@ -380,6 +380,7 @@ export function Layout() {
               <span>© {new Date().getFullYear()} OpenPaths. Open source model routing.</span>
               <div className="flex flex-wrap justify-center gap-x-4 gap-y-2">
                 <Link to="/docs" className="hover:text-white transition-colors">Docs</Link>
+                <a href="/routing-lab/" className="hover:text-white transition-colors">Routing lab</a>
                 <Link to="/stats" className="hover:text-white transition-colors">Stats</Link>
                 <Link to="/apps/" className="hover:text-white transition-colors">Apps</Link>
                 <Link to="/art" className="hover:text-white transition-colors">Art</Link>

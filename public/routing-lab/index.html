@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model routing lab | OpenPaths</title>
+<meta name="description" content="Compare first-token latency, generation speed and cost in a simulated model routing exercise. No API key or model calls.">
+<link rel="canonical" href="https://openpaths.io/routing-lab/">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c121a;color:#e9eff9;font:16px/1.55 system-ui,sans-serif}main{max-width:960px;margin:auto;padding:24px 5% 64px}nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}nav{padding-bottom:18px;border-bottom:1px solid #344357}a{color:#89e4c9;text-underline-offset:4px}nav a:first-child{text-decoration:none;font-size:20px;font-weight:750;color:white}
+h1{font-size:clamp(34px,5vw,54px);letter-spacing:-.05em;line-height:1.05;margin:12px 0}p{color:#b1c0d4;margin:8px 0}header{margin:38px 0 26px;max-width:680px}small{font:bold 12px monospace;letter-spacing:.08em;text-transform:uppercase;color:#89e4c9}
+section{border:1px solid #344357;background:#141e2c;border-radius:18px;padding:clamp(16px,3vw,28px)}.inputs{display:grid;grid-template-columns:1fr 1fr;gap:22px}label{font-weight:550}select,button{font:inherit;color:#fff;background:#202f43;border:1px solid #526680;border-radius:9px;padding:10px 12px;cursor:pointer}select,input[type=range]{display:block;width:100%;margin-top:10px;min-height:44px;min-width:0}input{accent-color:#74e5c4}
+.check{display:flex;gap:10px;align-items:center;min-height:44px}input[type=checkbox]{height:19px;width:19px}h2{font-size:23px;margin:20px 0 4px;letter-spacing:-.02em}
+article{padding:16px 0;border-top:1px solid #344357}#routes{margin-top:18px}.track{display:flex;height:12px;background:#24334a;border-radius:6px;overflow:hidden;margin:10px 0}.wait{background:#b7abff}.run{background:#74e5c4}article p,.legend{font-size:14px}.legend span{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}.legend span+span{margin-left:16px}footer{margin-top:20px}summary{cursor:pointer;padding:12px 0}button{font-size:14px}strong{font-variant-numeric:tabular-nums}.actions{margin-top:22px}.actions a{font-weight:650}
+@media(max-width:620px){.inputs{grid-template-columns:1fr;gap:12px}nav{font-size:14px}header{margin:24px 0}.row{gap:6px}}
+</style>
+<main>
+<nav><a href="/">OpenPaths</a><a href="/docs">API docs &rarr;</a></nav>
+<header><small>Routing lab / simulation</small><h1>Which route wins?</h1>
+<p>A short chat and a long report can take different paths. Change the output length to see why. These are fictional routes, not live provider benchmarks. No API calls or key required.</p></header>
+<section aria-label="Routing simulator">
+<div class="inputs">
+<label>Optimize for<select id="goal"><option value="time">Fastest completion</option><option value="first">First token</option><option value="cost">Lowest output cost</option></select></label>
+<label>Output tokens: <output id="size" for="tokens"></output><input id="tokens" type="range" min="10" max="2000" step="10" value="40"></label>
+</div>
+<label class="check"><input type="checkbox" id="fail">Simulate an unavailable primary route</label>
+<div role="status"><h2 id="winner"></h2><p id="reason"></p></div>
+<div id="routes"></div>
+<div class="legend"><span class="wait"></span>First token<span class="run"></span>Generation</div>
+<div class="row actions"><button id="reset">Reset example</button><a id="share" href="./">Link to this example</a></div>
+</section>
+<footer>
+<details><summary>How this example works</summary><p>Estimated seconds = first-token delay + (output tokens − 1) / tokens per second. Bar lengths use a common scale within each run. Output cost = tokens × price per million / 1,000,000. Inputs, batching, retries and network overhead are excluded. The unavailable route is removed before sending; this is not a timeout simulation.</p></details>
+<p>Try 40 tokens, then 1,000. The route that starts first is not always the one that finishes first.</p>
+<p><a href="/docs">Build your first request</a> &nbsp; <a href="/models">Explore models</a></p>
+</footer></main>
+<script>
+const byId=id=>document.getElementById(id);
+const goal=byId('goal'),tokens=byId('tokens'),fail=byId('fail');
+const routes=[
+ {name:'Sprinter',first:0.1,speed:100,price:3},
+ {name:'Express',first:0.6,speed:250,price:5},
+ {name:'Economy',first:0.4,speed:60,price:1}
+];
+function update(){
+ const n=Number(tokens.value),key=goal.value;
+ const list=routes.map(r=>({...r,time:r.first+(n-1)/r.speed,cost:n*r.price/1e6})).sort((a,b)=>a[key]-b[key]);
+ const pick=list[fail.checked?1:0],max=Math.max(...list.map(r=>r.time));
+ byId('size').value=n;
+ byId('winner').textContent=(fail.checked?'Fallback: ':'Selected: ')+pick.name;
+ const explanation={time:'Shortest completion at '+pick.time.toFixed(2)+' s.',first:'First token after '+pick.first*1000+' ms.',cost:'Lowest output cost at $'+pick.cost.toFixed(5)+'.'};
+ byId('reason').textContent=(fail.checked?list[0].name+' is offline. ':'')+explanation[key];
+ byId('routes').replaceChildren(...list.map((r,i)=>{
+  const row=document.createElement('article');
+  row.innerHTML='<div class="row"><strong></strong><span></span></div><div class="track" aria-hidden="true"><div class="wait"></div><div class="run"></div></div><p></p>';
+  row.querySelector('strong').textContent=r.name+(fail.checked&&i===0?' / offline':r===pick?' / selected':'');
+  row.querySelector('span').textContent=r.time.toFixed(2)+' s · $'+r.cost.toFixed(5);
+  row.querySelector('.wait').style.width=100*r.first/max+'%';
+  row.querySelector('.run').style.width=100*(r.time-r.first)/max+'%';
+  row.querySelector('p').textContent=r.first*1000+' ms to first token · '+r.speed+' tokens/s · $'+r.price+' per million output tokens';
+  return row;
+ }));
+ byId('share').href='?'+new URLSearchParams({goal:key,tokens:n,offline:fail.checked?'1':'0'});
+}
+const query=new URLSearchParams(location.search);
+if(['time','cost','first'].includes(query.get('goal')))goal.value=query.get('goal');
+if(query.has('tokens'))tokens.value=query.get('tokens');
+fail.checked=query.get('offline')==='1';
+for(const control of [goal,tokens,fail])control.addEventListener('input',update);
+byId('reset').onclick=()=>{goal.value='time';tokens.value=40;fail.checked=false;update()};
+update();
+</script></html>
