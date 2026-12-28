@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -390,12 +391,16 @@ func (h *OrgHandler) HandleOrgMembers(ctx *fasthttp.RequestCtx) {
 			writeError(ctx, 403, "forbidden", "Only org owners/admins can remove members")
 			return
 		}
-		memberID, _ := ctx.UserValue("user_id").(string)
+		memberID, _ := ctx.UserValue("member_id").(string)
 		if memberID == "" {
 			writeError(ctx, 400, "invalid_request", "member id required")
 			return
 		}
 		if err := h.teamQ.RemoveMember(ctx, team.ID, memberID); err != nil {
+			if errors.Is(err, queries.ErrMemberNotRemovable) {
+				writeError(ctx, 409, "conflict", "Member not found or protected")
+				return
+			}
 			writeError(ctx, 500, "server_error", "Could not remove member")
 			return
 		}

@@ -386,7 +386,7 @@ func New(deps *Dependencies) *Server {
 	r.POST("/account/orgs/{slug}/invites", scoped(accountChain, model.ScopeAccountManage)(orgH.HandleOrgInvite))
 	r.POST("/account/orgs/{slug}/join", scoped(accountChain, model.ScopeAccountManage)(orgH.HandleOrgJoin))
 	r.GET("/account/orgs/{slug}/members", scoped(accountChain, model.ScopeAccountManage)(orgH.HandleOrgMembers))
-	r.DELETE("/account/orgs/{slug}/members/{user_id}", scoped(accountChain, model.ScopeAccountManage)(orgH.HandleOrgMembers))
+	r.DELETE("/account/orgs/{slug}/members/{member_id}", scoped(accountChain, model.ScopeAccountManage)(orgH.HandleOrgMembers))
 	// Keep legacy credit-minting paths fail-closed. Credit issuance is driven by
 	// verified Stripe webhooks/reconciliation, never by request-body amounts.
 	r.POST("/account/credits", scoped(accountChain, model.ScopeAccountManage)(creditsH.HandleAddCredits))
@@ -518,7 +518,7 @@ func New(deps *Dependencies) *Server {
 	r.GET("/account/stats/by-api-key/{key_id}/models", scoped(accountChain, model.ScopeUsageRead)(acctStatsH.HandleUserAPIKeyDrilldown))
 	r.GET("/account/stats/by-provider/{provider}/models", scoped(accountChain, model.ScopeUsageRead)(acctStatsH.HandleUserProviderDrilldown))
 	r.GET("/admin/users/spend", scoped(accountChain, model.ScopeAccountManage)(adminH.RequireAdmin(adminH.HandleUserSpend)))
-	r.GET("/admin/users/{user_id}/usage", scoped(accountChain, model.ScopeAccountManage)(adminH.RequireAdmin(adminH.HandleUserUsage)))
+	r.GET("/admin/users/{target_user_id}/usage", scoped(accountChain, model.ScopeAccountManage)(adminH.RequireAdmin(adminH.HandleUserUsage)))
 	r.GET("/admin/openai-max-plan", scoped(accountChain, model.ScopeAccountManage)(adminH.RequireAdmin(adminH.HandleOpenAIMaxPlanStatus)))
 	r.POST("/admin/openai-max-plan/refresh", scoped(accountChain, model.ScopeAccountManage)(adminH.RequireAdmin(adminH.HandleOpenAIMaxPlanRefresh)))
 

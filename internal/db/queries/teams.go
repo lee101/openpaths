@@ -10,10 +10,11 @@ import (
 )
 
 var (
-	errInviteInvalid = errors.New("invalid invite")
-	errInviteUsed    = errors.New("invite already used")
-	errInviteExpired = errors.New("invite expired")
-	errInviteEmail   = errors.New("invite belongs to a different email address")
+	ErrMemberNotRemovable = errors.New("member not found or protected")
+	errInviteInvalid      = errors.New("invalid invite")
+	errInviteUsed         = errors.New("invite already used")
+	errInviteExpired      = errors.New("invite expired")
+	errInviteEmail        = errors.New("invite belongs to a different email address")
 )
 
 // InviteErrInvalid/Used/Expired expose invite failures for handler messaging.
@@ -126,8 +127,18 @@ func (q *TeamQueries) AddMember(ctx context.Context, teamID, userID, role string
 }
 
 func (q *TeamQueries) RemoveMember(ctx context.Context, teamID, userID string) error {
-	_, err := q.pool.Exec(ctx, "DELETE FROM team_members WHERE team_id = $1 AND user_id = $2", teamID, userID)
-	return err
+	// Check the role in the DELETE itself. Protect the creator even if an
+	// older invitation changed their membership role.
+	tag, err := q.pool.Exec(ctx, `DELETE FROM team_members AS m USING teams AS t
+		WHERE m.team_id = $1 AND m.user_id = $2 AND t.id = m.team_id
+		AND m.role <> 'owner' AND m.user_id <> t.created_by`, teamID, userID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != 1 {
+		return ErrMemberNotRemovable
+	}
+	return nil
 }
 
 func (q *TeamQueries) CreateInvite(ctx context.Context, teamID, email, role, tokenHash, invitedBy string, expiresAt time.Time) (string, error) {

@@ -20,7 +20,7 @@ func NewAdminHandler(userQ *queries.UserQueries, statsQ ...*queries.StatsQueries
 	return h
 }
 
-// HandleUserUsage handles GET /admin/users/{user_id}/usage. It mirrors the
+// HandleUserUsage handles GET /admin/users/{target_user_id}/usage. It mirrors the
 // account activity data, but is protected by the admin gate so support and
 // billing investigations can be done without impersonating a user.
 func (h *AdminHandler) HandleUserUsage(ctx *fasthttp.RequestCtx) {
@@ -31,7 +31,7 @@ func (h *AdminHandler) HandleUserUsage(ctx *fasthttp.RequestCtx) {
 		writeError(ctx, 500, "server_error", "Usage stats are not configured")
 		return
 	}
-	userID, _ := ctx.UserValue("user_id").(string)
+	userID, _ := ctx.UserValue("target_user_id").(string)
 	if userID == "" {
 		writeError(ctx, 400, "invalid_request", "user_id is required")
 		return
