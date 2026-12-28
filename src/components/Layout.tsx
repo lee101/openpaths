@@ -49,7 +49,6 @@ const networkLinks = [
   { label: 'SiteSim', href: 'https://sitesim.net' },
   { label: 'SimplexGen', href: 'https://simplexgen.com' },
   { label: 'DictatorFlow', href: 'https://dictatorflow.com' },
-  { label: 'WebFiddle', href: 'https://webfiddle.net' },
   { label: 'Ring.nz', href: 'https://ring.nz' },
   { label: 'ChatGibidy', href: 'https://chatgibidy.com' },
   { label: 'BitBank', href: 'https://bitbank.nz' },
