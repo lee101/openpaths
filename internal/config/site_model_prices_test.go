@@ -39,12 +39,12 @@ func TestSitePricesMatchBilledPrices(t *testing.T) {
 		if assetPriced > 0 || len(m.PricePerImageByResolution) > 0 || len(m.PricePerSecondByResolution) > 0 {
 			continue
 		}
-		if m.InputPricePer1M == 0 && m.OutputPricePer1M == 0 {
-			continue
-		}
 		// Once a scheduled tariff is in force the card must show it (off-peak
 		// "from" price), not the superseded base rate.
 		in, _, out := pricingguard.HeadlineRates(&cfg.Models[i], time.Now())
+		if in == 0 && out == 0 {
+			continue
+		}
 		billed[m.ID] = struct{ in, out float64 }{in, out}
 	}
 

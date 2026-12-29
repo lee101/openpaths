@@ -61,7 +61,8 @@ func (pt *PricingTable) CalculateCostWithCachedInput(modelID string, inputTokens
 		}
 		return totalCents, nil
 	}
-	if cfg.InputPricePer1M == 0 && cfg.OutputPricePer1M == 0 {
+	inputRate, cacheRate, outputRate := pt.tokenRates(cfg)
+	if inputRate == 0 && outputRate == 0 && cacheRate == 0 {
 		return 0, nil
 	}
 
@@ -73,7 +74,6 @@ func (pt *PricingTable) CalculateCostWithCachedInput(modelID string, inputTokens
 	}
 	// Long-context tiered pricing: above the threshold the whole request bills at
 	// the higher *Long rates.
-	inputRate, cacheRate, outputRate := pt.tokenRates(cfg)
 	if cfg.LongContextThreshold > 0 && inputTokens > cfg.LongContextThreshold {
 		if cfg.InputPricePer1MLong > 0 {
 			inputRate = cfg.InputPricePer1MLong
