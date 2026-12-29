@@ -732,21 +732,14 @@ const catalogModels: Model[] = [
     id: 'muse-ember-1.1',
     name: 'Muse Ember 1.1',
     provider: 'Meta',
-    description: 'Meta’s fast, lightweight multimodal reasoning model built for high-volume agentic workflows, coding subtasks, and document/image/video/audio understanding with a 1M context window and 524K max output. Free through December 15, 2026 (11:59 PM PST), then Meta list pricing ($0.07/M in, $0.002/M cached, $0.35/M out).',
+    description: 'Meta’s fast, lightweight multimodal reasoning model built for high-volume agentic workflows, coding subtasks, and document/image/video/audio understanding with a 1M context window and 524K max output. Meta list pricing ($0.07/M in, $0.002/M cached, $0.35/M out).',
     contextLength: '1M',
-    priceInput: 0,
-    priceOutput: 0,
-    tags: ['programming', 'reasoning', 'general', 'vision', 'agentic', 'fast', 'free'],
+    priceInput: 0.07,
+    priceOutput: 0.35,
+    tags: ['programming', 'reasoning', 'general', 'vision', 'agentic', 'fast'],
     aliases: ['muse-ember', 'muse-1.1', 'meta/muse-ember-1.1', 'meta-muse-ember', 'meta-muse-ember-1.1'],
     released: '2026-12-09',
     popularity: 0,
-    promotion: {
-      endsAt: '2026-12-16T08:00:00Z',
-      standardPriceInput: 0.07,
-      standardPriceOutput: 0.35,
-      title: 'Free for a week on OpenPaths (through December 15, 11:59 PM PST)',
-      summary: 'Meta is offering Muse Ember 1.1 free on the Meta Model API through December 15 (11:59 PM PST) and OpenPaths is passing the full $0 rate straight through. Standard Meta list pricing ($0.07 / 1M input, $0.002 / 1M cached input, $0.35 / 1M output — flat across the full 1M context window) resumes automatically on December 16.'
-    }
   },
   {
     id: 'muse-spark-1.3',

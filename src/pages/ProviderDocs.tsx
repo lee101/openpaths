@@ -98,7 +98,7 @@ const EXAMPLES: Record<string, ProviderExample> = {
     imageModel: 'muse-image-1.0',
     transcriptionModel: 'muse-voice-transcribe-1.0',
     notes: [
-      'Muse Ember 1.1 has a 1M context window (524K max output) with vision, tools, and reasoning — free through Dec 15, 2026 (11:59 PM PST), then $0.07/M input, $0.002/M cached input, and $0.35/M output.',
+      'Muse Ember 1.1 has a 1M context window (524K max output) with vision, tools, and reasoning — $0.07/M input, $0.002/M cached input, and $0.35/M output.',
       'Muse Spark 1.3 takes 1M context and handles document, image, video, and audio inputs as standard content parts.',
       'Muse Image 1.0 switches to the edit path automatically when the request carries input images.',
       'Muse Voice Transcribe 1.0 bills per audio hour and returns turn-level timestamps alongside the transcript.',

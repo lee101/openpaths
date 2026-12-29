@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { FREE_MODEL_IDS } from '../src/data/capabilities';
+import { models } from '../src/data/models';
 
 const withKey = (page: import('@playwright/test').Page) => page.addInitScript(() => localStorage.setItem('op_api_key', 'op-test'));
 
@@ -43,8 +45,15 @@ test('anonymous visitors are asked to sign in and no API call is made', async ({
 
 test('free page only offers $0 models', async ({ page }) => {
   await page.goto('/api/free-llm');
-  const options = await page.getByTestId('tryit-model').locator('option').evaluateAll(els => els.map(e => (e as HTMLOptionElement).value));
-  expect(options.sort()).toEqual(['glm-4.6v-flash', 'nvidia/deepseek-v4-flash', 'or/nemotron-nano']);
+  const options = page.getByTestId('tryit-model').locator('option');
+  await expect(options).toHaveCount(FREE_MODEL_IDS.length);
+  const ids = await options.evaluateAll(els => els.map(e => (e as HTMLOptionElement).value));
+  expect(ids.sort()).toEqual([...FREE_MODEL_IDS].sort());
+  expect(ids).toContain('or/muse-ember-1.1:free');
+  expect(ids).not.toContain('muse-ember-1.1');
+  for (const id of ids) {
+    expect(models.find(m => m.id === id), id).toMatchObject({ priceInput: 0, priceOutput: 0 });
+  }
 });
 
 test('empty balance on a paid model shows the add-credits prompt', async ({ page }) => {

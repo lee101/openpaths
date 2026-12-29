@@ -4,6 +4,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/openpaths/openpaths/internal/model"
 	"gopkg.in/yaml.v3"
 )
 
@@ -18,7 +19,7 @@ func TestFreeModelsNeverFallBackToPaid(t *testing.T) {
 	}
 	free := map[string]bool{}
 	for i := range raw.Models {
-		free[raw.Models[i].ID] = modelIsFree(&raw.Models[i])
+		free[raw.Models[i].ID] = alwaysFreeFallback(&raw.Models[i])
 	}
 	for i := range raw.Models {
 		m := &raw.Models[i]
@@ -35,7 +36,9 @@ func TestFreeModelsNeverFallBackToPaid(t *testing.T) {
 
 func TestDropPaidFallbacks(t *testing.T) {
 	c := &Config{}
-	c.Models = append(c.Models, mk("a", 0, "b", "c", "gone"), mk("b", 0), mk("c", 1))
+	promo := mk("promo", 0)
+	promo.ScheduledTokenPricing = &model.ScheduledTokenPricing{EffectiveAt: "2030-01-01T00:00:00Z", OffPeakInputPricePer1M: 1}
+	c.Models = append(c.Models, mk("a", 0, "b", "c", "gone", "promo"), mk("b", 0), mk("c", 1), promo)
 	c.dropPaidFallbacksFromFree()
 	if got := c.Models[0].FallbackModels; len(got) != 1 || got[0] != "b" {
 		t.Fatalf("got %v", got)

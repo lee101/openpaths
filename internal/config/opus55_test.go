@@ -32,19 +32,18 @@ func TestOpus55RoutesTheWholeOpusFamily(t *testing.T) {
 	// Ids that a caller may still name: each must resolve, stay on the anthropic
 	// provider, keep its own price, and point at the 5.5 checkpoint.
 	family := []struct {
-		id        string
-		in, out   float64
-		fallbacks bool
+		id      string
+		in, out float64
 	}{
-		{"claude-opus-latest", 5.00, 25.00, true},
-		{"claude-opus-5", 5.00, 25.00, true},
-		{"claude-opus-4-8", 5.00, 25.00, true},
-		{"claude-opus-4-7", 5.00, 25.00, false},
-		{"claude-opus-4-6", 5.00, 25.00, false},
-		{"claude-opus-4-5-20251101", 5.00, 25.00, false},
+		{"claude-opus-latest", 5.00, 25.00},
+		{"claude-opus-5", 5.00, 25.00},
+		{"claude-opus-4-8", 5.00, 25.00},
+		{"claude-opus-4-7", 5.00, 25.00},
+		{"claude-opus-4-6", 5.00, 25.00},
+		{"claude-opus-4-5-20251101", 5.00, 25.00},
 		// Retired upstream, so these two only work because of the repoint.
-		{"claude-opus-4-1-20250805", 15.00, 75.00, false},
-		{"claude-opus-4-20250514", 15.00, 75.00, false},
+		{"claude-opus-4-1-20250805", 15.00, 75.00},
+		{"claude-opus-4-20250514", 15.00, 75.00},
 	}
 	for _, w := range family {
 		i, ok := byID[w.id]
@@ -62,16 +61,9 @@ func TestOpus55RoutesTheWholeOpusFamily(t *testing.T) {
 		if len(m.Aliases) == 0 {
 			t.Errorf("%s lost its aliases", w.id)
 		}
-		if w.fallbacks && len(m.FallbackModels) == 0 {
-			t.Errorf("%s has no fallback_models", w.id)
-		}
-		for _, fb := range m.FallbackModels {
-			if !known[fb] {
-				t.Errorf("%s fallback %q does not resolve", w.id, fb)
-			}
-			if fb == w.id {
-				t.Errorf("%s falls back to itself", w.id)
-			}
+		// e4760e4 separated direct IDs from the explicitly selected OpenRouter lane.
+		if len(m.FallbackModels) != 0 || len(m.FallbackProviders) != 0 {
+			t.Errorf("%s must stay direct, got fallback models %v, providers %v", w.id, m.FallbackModels, m.FallbackProviders)
 		}
 	}
 
@@ -102,8 +94,8 @@ func TestOpus55RoutesTheWholeOpusFamily(t *testing.T) {
 			t.Errorf("claude-opus-5-5 alias %q not registered", alias)
 		}
 	}
-	if len(opus55.FallbackModels) == 0 {
-		t.Error("claude-opus-5-5 has no fallback_models")
+	if len(opus55.FallbackModels) != 0 || len(opus55.FallbackProviders) != 0 {
+		t.Errorf("claude-opus-5-5 must stay direct, got fallback models %v, providers %v", opus55.FallbackModels, opus55.FallbackProviders)
 	}
 
 	// The short OpenRouter Opus lane follows the flagship at its list price plus

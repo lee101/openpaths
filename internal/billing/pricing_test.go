@@ -7,6 +7,39 @@ import (
 	"github.com/openpaths/openpaths/internal/model"
 )
 
+func TestPromotionBillingBoundary(t *testing.T) {
+	end := time.Date(2026, 12, 16, 8, 0, 0, 0, time.UTC)
+	pt := NewPricingTable([]model.ModelConfig{
+		{ID: "promo", Aliases: []string{"alias"}, ScheduledTokenPricing: &model.ScheduledTokenPricing{
+			EffectiveAt:            end.Format(time.RFC3339),
+			OffPeakInputPricePer1M: 0.07, OffPeakInputCacheHitPer1M: 0.002, OffPeakOutputPricePer1M: 0.35,
+		}},
+		{ID: "free"},
+		{ID: "now-free", InputPricePer1M: 1, ScheduledTokenPricing: &model.ScheduledTokenPricing{EffectiveAt: end.Format(time.RFC3339)}},
+	})
+	pt.now = func() time.Time { return end.Add(-time.Nanosecond) }
+	if cost, err := pt.CalculateCostWithCachedInput("promo", 1_000_000, 1_000_000, 500_000); err != nil || cost != 0 {
+		t.Fatalf("during promotion: got %d, %v", cost, err)
+	}
+	pt.now = func() time.Time { return end }
+	for _, tc := range []struct {
+		id                    string
+		input, output, cached int
+		want                  int64
+	}{
+		{"promo", 1_000_000, 0, 0, 700},
+		{"alias", 1_000_000, 0, 1_000_000, 20},
+		{"promo", 0, 1_000_000, 0, 3500},
+		{"promo", 0, 0, 0, 0},
+		{"free", 100, 100, 0, 0},
+		{"now-free", 100, 100, 0, 0},
+	} {
+		if got, err := pt.CalculateCostWithCachedInput(tc.id, tc.input, tc.output, tc.cached); err != nil || got != tc.want {
+			t.Errorf("at expiry %+v: got %d, %v", tc, got, err)
+		}
+	}
+}
+
 func TestScheduledTokenPricingBoundaries(t *testing.T) {
 	cfg := model.ModelConfig{
 		ID: "scheduled", InputPricePer1M: .14, InputCacheHitPricePer1M: .0028, OutputPricePer1M: .28,

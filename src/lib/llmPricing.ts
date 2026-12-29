@@ -159,7 +159,12 @@ function toPriced(model: Model, entry: ConfigEntry): PricedModel {
       cacheRead: entry.longContext.cacheRead ?? undefined,
     };
   }
-  if (entry.schedule && scheduleActive) {
+  if (entry.schedule && scheduleActive && !entry.schedule.windowsUtc.length) {
+    const { input, output, cacheRead } = entry.schedule.offPeak;
+    priced.input = input;
+    priced.output = output;
+    priced.cacheRead = cacheRead ?? undefined;
+  } else if (entry.schedule && scheduleActive) {
     const { peak, offPeak, windowsUtc, weekendOffPeak } = entry.schedule;
     priced.schedule = {
       peak: { input: peak.input, output: peak.output, cacheRead: peak.cacheRead ?? undefined },
@@ -181,8 +186,9 @@ function buildPricedModels(): PricedModel[] {
   for (const model of calculatorModels) {
     if (model.id.startsWith('openpaths/')) continue;
     const entry = configById.get(model.id);
-    if (!entry || (entry.input <= 0 && entry.output <= 0)) continue;
+    if (!entry) continue;
     const priced = toPriced(model, entry);
+    if (!priced.schedule && priced.input <= 0 && priced.output <= 0) continue;
     if (slugs.has(priced.slug)) continue;
     slugs.add(priced.slug);
     out.push(priced);

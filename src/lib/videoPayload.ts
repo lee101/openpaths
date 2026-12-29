@@ -33,10 +33,16 @@ export function buildVideoPayload(
   advanced: Partial<VideoAdvancedValues> = {},
   spec: VideoParamSpec = getVideoParamSpec(modelId),
 ): Record<string, unknown> {
+  // Fal's FLUX 3 Max adapter accepts pixel heights, not the playground's HD/FHD labels.
+  let resolution = base.resolution;
+  if (modelId === 'flux-3-max-video') {
+    if (resolution === 'HD') resolution = '720p';
+    if (resolution === 'FHD') resolution = '1080p';
+  }
   const body: Record<string, unknown> = {
     model: modelId,
     prompt: base.prompt,
-    resolution: base.resolution,
+    resolution,
     duration: base.duration,
     aspect_ratio: base.aspectRatio,
   };
