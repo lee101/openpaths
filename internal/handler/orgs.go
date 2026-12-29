@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/valyala/fasthttp"
 
 	"github.com/openpaths/openpaths/internal/db/queries"
@@ -392,8 +393,8 @@ func (h *OrgHandler) HandleOrgMembers(ctx *fasthttp.RequestCtx) {
 			return
 		}
 		memberID, _ := ctx.UserValue("member_id").(string)
-		if memberID == "" {
-			writeError(ctx, 400, "invalid_request", "member id required")
+		if len(memberID) != 36 || uuid.Validate(memberID) != nil {
+			writeError(ctx, 400, "invalid_request", "A valid member UUID is required")
 			return
 		}
 		if err := h.teamQ.RemoveMember(ctx, team.ID, memberID); err != nil {

@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"github.com/google/uuid"
 	"github.com/valyala/fasthttp"
 
 	"github.com/openpaths/openpaths/internal/db/queries"
@@ -32,8 +33,8 @@ func (h *AdminHandler) HandleUserUsage(ctx *fasthttp.RequestCtx) {
 		return
 	}
 	userID, _ := ctx.UserValue("target_user_id").(string)
-	if userID == "" {
-		writeError(ctx, 400, "invalid_request", "user_id is required")
+	if len(userID) != 36 || uuid.Validate(userID) != nil {
+		writeError(ctx, 400, "invalid_request", "A valid user UUID is required")
 		return
 	}
 	period := string(ctx.QueryArgs().Peek("period"))
