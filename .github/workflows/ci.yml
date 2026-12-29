@@ -41,6 +41,29 @@ jobs:
       - run: go build ./...
       - run: go vet ./...
       - run: go test ./... -count=1 -race
+      - name: Verify caller and membership isolation over a disposable PostgreSQL socket
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          bin="$(dirname "$(printf '%s\n' /usr/lib/postgresql/*/bin/initdb | sort -V | tail -1)")"
+          test -x "$bin/initdb" && test -x "$bin/pg_ctl" || exit 1
+          scratch="$(mktemp -d /tmp/openpaths.XXXXXXXX)"
+          finish() {
+            if [[ -f "$scratch/db/postmaster.pid" ]]; then
+              "$bin/pg_ctl" -D "$scratch/db" -m immediate -w stop
+            fi
+            if [[ ! -f "$scratch/db/postmaster.pid" ]]; then rm -rf -- "$scratch"; fi
+          }
+          trap finish EXIT
+          "$bin/initdb" -D "$scratch/db" -A trust --auth-host=reject --no-sync --no-locale -E UTF8
+          printf "listen_addresses = ''\nunix_socket_directories = '%s'\n" "$scratch" >> "$scratch/db/postgresql.conf"
+          "$bin/pg_ctl" -D "$scratch/db" -l "$scratch/db.log" -w start
+          export OPENPATHS_TEST_PG_SOCKET="$scratch"
+          go test -mod=readonly -p 1 -count=1 -race -timeout 60s -v -run '^(TestAccountRouteIdentities|TestRemoveMemberPreservesOwners)$' ./internal/db/queries ./internal/server | tee "$scratch/result"
+          for name in TestAccountRouteIdentities TestRemoveMemberPreservesOwners; do
+            awk -v t="$name" '$1 == "---" && $2 == "PASS:" && $3 == t {found=1} END {exit !found}' "$scratch/result"
+          done
       - run: npm run build
       - run: npm run verify:assets
       - run: npm run test:e2e
