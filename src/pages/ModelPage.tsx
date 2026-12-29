@@ -303,21 +303,6 @@ export function ModelPage() {
           </section>
         )}
 
-        {apiCap && (
-          <section id="model-api" className="mt-12 scroll-mt-24" aria-labelledby="model-api-heading">
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-              <h2 id="model-api-heading" className="text-2xl font-bold tracking-tight">Use {model.name} via API</h2>
-              <Link to={apiCap.path} className="font-mono text-xs text-white/50 transition-colors hover:text-white">{apiCap.name} API <ArrowRight className="inline h-3.5 w-3.5" /></Link>
-            </div>
-            <CapabilityTryIt cap={apiCap} model={model} />
-            {vsPairs.length > 0 && (
-              <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 font-mono text-xs text-white/60">
-                {vsPairs.map(p => <Link key={p.slug} to={`/vs/${p.slug}`} className="hover:text-white">{p.a.id === model.id ? p.b.name : p.a.name} vs {model.name} →</Link>)}
-              </div>
-            )}
-          </section>
-        )}
-
         <RelatedModels current={model} related={relatedModels} />
       </section>
       )}
