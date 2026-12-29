@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/openpaths/openpaths/internal/model"
 )
@@ -29,6 +30,9 @@ var firstPartyGPU = map[string]bool{
 
 func isPriced(t *testing.T, m *model.ModelConfig) bool {
 	t.Helper()
+	if in, cache, out := m.TokenRatesAt(time.Now()); in != 0 || cache != 0 || out != 0 {
+		return true
+	}
 	raw, err := json.Marshal(m)
 	if err != nil {
 		t.Fatal(err)

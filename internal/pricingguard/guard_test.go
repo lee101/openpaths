@@ -133,6 +133,30 @@ func TestScheduledTariffs(t *testing.T) {
 	}
 }
 
+func TestZeroBasePromotionExpires(t *testing.T) {
+	s := &model.ScheduledTokenPricing{EffectiveAt: now.Format(time.RFC3339), OffPeakInputPricePer1M: 1}
+	m := model.ModelConfig{ID: "promo", Provider: "lab", ProviderModelID: "p", ScheduledTokenPricing: s}
+	in := Inputs{Models: []model.ModelConfig{m}, FreeIDs: []string{"promo"}, Now: now.Add(-time.Second),
+		Site: map[string]Advertised{"promo": {HasIn: true}}}
+	if r := Check(in); len(r.Findings) != 0 {
+		t.Fatalf("before expiry: %v", r.Findings)
+	}
+	in.Now = now
+	in.RouteCosts = map[string]Cost{"lab/p": {In: 2}}
+	got := kinds(Check(in))
+	for _, key := range []string{"BELOW_COST promo off_peak_input", "AD_MISMATCH promo input", "FREE_LIST promo "} {
+		if got[key] != 1 {
+			t.Fatalf("missing %s after expiry: %v", key, got)
+		}
+	}
+	s.OffPeakInputPricePer1M = 0
+	s.PeakWindowsUTC = []model.UTCPriceWindow{{Start: "01:00", End: "04:00"}}
+	s.PeakOutputPricePer1M = 1
+	if !isPricedAt(&m, now) {
+		t.Fatal("a peak-only tariff is not an always-free route")
+	}
+}
+
 func TestAdvertisedMustEqualBilled(t *testing.T) {
 	site := ParseSiteModels(string(fixture(t, "models.ts")))
 	if len(site) != 3 || !site["direct-1"].HasIn || site["direct-1"].In != 0.9 {

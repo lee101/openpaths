@@ -4,7 +4,7 @@ import json, sys, yaml
 cfg = yaml.safe_load(open('config.yaml'))
 out = []
 for m in cfg['models']:
-    if not m.get('input_price_per_1m') and not m.get('output_price_per_1m'):
+    if not (m.get('input_price_per_1m') or m.get('output_price_per_1m') or m.get('scheduled_token_pricing')):
         continue
     if any(m.get(k) for k in ('price_per_image', 'price_per_request', 'price_per_megapixel', 'price_per_1m_characters', 'price_per_second', 'price_per_image_by_resolution')):
         continue
