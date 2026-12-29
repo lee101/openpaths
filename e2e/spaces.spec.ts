@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { TOOLS } from '../src/data/tools';
+
+const allToolsCount = `${TOOLS.length} of ${TOOLS.length} tools`;
 
 const seedanceModels = [
   'gemini-omni-flash-preview',
@@ -63,17 +66,24 @@ test.describe('Public Spaces', () => {
     await page.goto('/tools');
 
     await expect(page.getByRole('heading', { name: /OpenPaths Tools/i })).toBeVisible();
-    await expect(page.locator('a[href="/text-to-image"]').first()).toBeVisible();
-    await expect(page.locator('a[href="/image-to-3d"]').first()).toBeVisible();
-    await expect(page.locator('a[href="/text-to-3d"]').first()).toBeVisible();
+    const grid = page.getByTestId('tools-grid');
+    await expect(grid.locator('a[href="/text-to-image"]')).toBeVisible();
+    await expect(grid.locator('a[href="/image-to-3d"]')).toBeVisible();
+    await expect(grid.locator('a[href="/text-to-3d"]')).toBeVisible();
 
-    const toolImages = page.getByTestId('tools-grid').locator('img');
-    await expect(toolImages).toHaveCount(17);
+    const cards = grid.locator('a');
+    await expect(cards).toHaveCount(TOOLS.length);
+    expect(await cards.evaluateAll(links => links.map(link => link.getAttribute('href'))))
+      .toEqual(TOOLS.map(tool => tool.path));
+    const toolImages = grid.locator('a img');
+    await expect(toolImages).toHaveCount(TOOLS.length);
+    // The grid uses native lazy loading; bring the last row into range.
+    await toolImages.last().scrollIntoViewIfNeeded();
     await expect.poll(() => toolImages.evaluateAll(images =>
       images.every(image => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0),
     )).toBe(true);
 
-    await page.locator('a[href="/text-to-3d"]').first().click();
+    await grid.locator('a[href="/text-to-3d"]').click();
     await expect(page).toHaveURL('/text-to-3d');
     await expect(page.getByRole('heading', { name: /^Text to 3D$/i })).toBeVisible();
   });
@@ -85,7 +95,7 @@ test.describe('Public Spaces', () => {
     const count = page.getByTestId('tools-count');
     // Scope to the grid: the footer links to these same routes.
     const grid = page.getByTestId('tools-grid');
-    await expect(count).toContainText('17 of 17 tools');
+    await expect(count).toHaveText(allToolsCount);
 
     await search.fill('3d');
     await expect(grid.locator('a[href="/image-to-3d"]')).toBeVisible();
@@ -98,7 +108,9 @@ test.describe('Public Spaces', () => {
     await search.fill('zzzz');
     await expect(page.getByText(/No tools match/)).toBeVisible();
     await page.getByRole('button', { name: 'Clear search' }).click();
-    await expect(count).toContainText('17 of 17 tools');
+    await expect(search).toHaveValue('');
+    await expect(count).toHaveText(allToolsCount);
+    await expect(grid.locator('a')).toHaveCount(TOOLS.length);
   });
 
   test('text-to-3d space exposes prompt controls, viewer, and snippets', async ({ page }) => {
@@ -350,6 +362,7 @@ test.describe('Public Spaces', () => {
     const mode = page.getByTestId('video-input-mode');
     await expect(mode).toBeVisible();
     await expect(mode.locator('option')).toHaveCount(2);
+    await expect(mode.locator('option[value="video-to-video"]')).toHaveCount(0);
     await expect(page.getByTestId('video-resolution').locator('option')).toHaveText(['HD', 'FHD']);
     await expect(page.getByTestId('video-duration').locator('option').first()).toHaveText('auto');
     await expect(page.getByTestId('video-aspect-ratio').locator('option', { hasText: '2:1' })).toHaveCount(1);
@@ -359,10 +372,36 @@ test.describe('Public Spaces', () => {
     await page.getByTestId('video-end-image-url').fill('https://cdn.example.com/end.webp');
     await page.getByRole('button', { name: /Copy Code/i }).click();
     const generatedCode = page.getByTestId('playground-generated-code');
+    await expect(generatedCode).toContainText('"model": "flux-3-max-video"');
+    await expect(generatedCode).toContainText('"resolution": "720p"');
     await expect(generatedCode).toContainText('"image_url": "https://cdn.example.com/start.webp"');
     await expect(generatedCode).toContainText('"end_image_url": "https://cdn.example.com/end.webp"');
-    await expect(generatedCode).toContainText('"safety_tolerance": 4');
+    await expect(generatedCode).not.toContainText('"safety_tolerance"');
 
+    await page.getByTestId('video-resolution').selectOption('FHD');
+    await mode.selectOption('text-to-video');
+    await expect(generatedCode).toContainText('"resolution": "1080p"');
+    await expect(generatedCode).not.toContainText('"image_url"');
+    await expect(generatedCode).not.toContainText('"end_image_url"');
+    await expect(generatedCode).not.toContainText('"video_url":');
+  });
+
+  test('FLUX 3 Draft playground includes the fixed safety tolerance', async ({ page }) => {
+    await page.goto('/playground?model=flux-3-video-draft&mode=video');
+    await page.getByRole('button', { name: /Copy Code/i }).click();
+    const generatedCode = page.getByTestId('playground-generated-code');
+    await expect(generatedCode).toContainText('"model": "flux-3-video-draft"');
+    await expect(generatedCode).toContainText('"safety_tolerance": 4');
+  });
+
+  test('Wan 3 playground replaces image inputs with a source video', async ({ page }) => {
+    await page.goto('/playground?model=wan3.0-video&mode=video');
+    const mode = page.getByTestId('video-input-mode');
+    await mode.selectOption('image-to-video');
+    await page.getByTestId('video-image-url').fill('https://cdn.example.com/start.webp');
+    await page.getByRole('button', { name: /Copy Code/i }).click();
+    const generatedCode = page.getByTestId('playground-generated-code');
+    await expect(generatedCode).toContainText('"image_url": "https://cdn.example.com/start.webp"');
     await mode.selectOption('video-to-video');
     await page.getByTestId('video-video-urls').fill('https://cdn.example.com/source.mp4');
     await expect(generatedCode).toContainText('"video_url": "https://cdn.example.com/source.mp4"');

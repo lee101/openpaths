@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { ARTIFICIAL_ANALYSIS_SNAPSHOT } from '../src/data/artificialAnalysis';
 
 test.describe('Landing Page', () => {
   let pageErrors: Error[] = [];
@@ -52,13 +53,24 @@ test.describe('Landing Page', () => {
   });
 
   test('homepage routing experiment section stays current', async ({ page }) => {
-    await expect(page.getByText('Start cheap. Escalate when needed.')).toBeVisible();
-    await expect(page.getByText('Routing experiments')).toBeVisible();
+    const section = page.locator('#frontier-evals');
+    await expect(section.getByRole('heading', { name: 'Start cheap. Escalate when needed.' })).toBeVisible();
+    await expect(section.getByText('Routing experiments')).toBeVisible();
+    await expect(section.getByRole('heading', { name: /^Intelligence Index$/i })).toBeVisible();
+    const snapshot = ARTIFICIAL_ANALYSIS_SNAPSHOT;
+    const date = new Date(snapshot.crawledAt).toLocaleDateString('en-US', {
+      month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+    });
+    await expect(section.getByRole('link', { name: `Crawled ${date}` })).toHaveAttribute('href', snapshot.sourceUrl);
+    const leaders = snapshot.models.filter(model => typeof model.evaluations.intelligenceIndex === 'number').slice(0, 12);
+    expect(leaders).toHaveLength(12);
+    await expect(section.getByText('Top 12', { exact: true })).toBeVisible();
+    // Wrapped SVG labels split words across tspans without preserving spaces.
+    const compact = (text: string) => text.replace(/\s+/g, '');
+    await expect.poll(async () => (await section.locator('svg text:visible').allTextContents()).map(compact))
+      .toEqual(expect.arrayContaining(leaders.map(model => compact(model.shortName))));
     await expect(page.getByText('External capability')).toHaveCount(0);
     await expect(page.getByText('refreshed Aug 31, 2026')).toHaveCount(0);
-    await expect(page.getByText('GPT-5.6 Sol', { exact: false }).first()).toBeVisible();
-    await expect(page.getByText('Gemini 3.7 Flash', { exact: false }).first()).toBeVisible();
-    await expect(page.getByText('GLM-5.3', { exact: false }).first()).toBeVisible();
     await expect(page.locator('main')).not.toContainText('GPT-5.5');
     await expect(page.locator('main')).not.toContainText('Gemini 2.5 Flash');
   });

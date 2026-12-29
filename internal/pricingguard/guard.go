@@ -273,12 +273,23 @@ func AssetPriced(m *model.ModelConfig) bool {
 	return sum > 0 || len(m.PricePerImageByResolution) > 0 || len(m.PricePerSecondByResolution) > 0
 }
 
-// IsPriced reports whether any price field of m is non-zero.
+// IsPriced reports whether the model currently has a non-zero rate.
 func IsPriced(m *model.ModelConfig) bool {
+	return isPricedAt(m, time.Now())
+}
+
+func isPricedAt(m *model.ModelConfig, now time.Time) bool {
+	if tokenPriced(m, now) {
+		return true
+	}
 	raw, _ := json.Marshal(m)
 	var fields map[string]any
 	_ = json.Unmarshal(raw, &fields)
 	for k, v := range fields {
+		switch k {
+		case "input_price_per_1m", "input_cache_hit_price_per_1m", "output_price_per_1m":
+			continue // handled above, including any schedule replacing the base
+		}
 		if !strings.Contains(k, "price") {
 			continue
 		}
@@ -385,8 +396,17 @@ func HeadlineRates(m *model.ModelConfig, now time.Time) (in, cache, out float64)
 	return t.In, t.Cache, t.Out
 }
 
-func tokenPriced(m *model.ModelConfig) bool {
-	return !AssetPriced(m) && (m.InputPricePer1M != 0 || m.OutputPricePer1M != 0)
+func tokenPriced(m *model.ModelConfig, now time.Time) bool {
+	rates := Tariffs(m, now)
+	if rates[0].Label == "" {
+		rates = rates[:1] // the scheduled change has not taken effect yet
+	}
+	for _, r := range rates {
+		if r.In != 0 || r.Cache != 0 || r.Out != 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // Check runs every comparison and returns findings sorted critical-first.
@@ -407,7 +427,7 @@ func Check(in Inputs) *Result {
 		var known bool
 		if m.Provider == "openrouter" {
 			cost, known = in.OpenRouterCosts[m.ID]
-			if known && !IsPriced(m) && cost.In+cost.Out > 0 {
+			if known && !isPricedAt(m, in.Now) && cost.In+cost.Out > 0 {
 				res.Findings = append(res.Findings, Finding{Severity: Critical, Kind: "FREE_ROUTE_PAID", Model: m.ID,
 					Detail: fmt.Sprintf("bills $0 but OpenRouter lists %s at %g/%g per 1M", m.ProviderModelID, cost.In, cost.Out)})
 				res.Checked++
@@ -420,11 +440,11 @@ func Check(in Inputs) *Result {
 		} else {
 			cost, known = in.RouteCosts[RouteKey(m)]
 		}
-		if !IsPriced(m) || AssetPriced(m) {
+		if !isPricedAt(m, in.Now) || AssetPriced(m) {
 			continue
 		}
 		if !known {
-			if tokenPriced(m) {
+			if tokenPriced(m, in.Now) {
 				res.Unverified = append(res.Unverified, m.ID+" ("+RouteKey(m)+")")
 			}
 			continue
@@ -444,7 +464,7 @@ func Check(in Inputs) *Result {
 	for si, src := range []map[string]Advertised{in.Site, in.PricingJSON} {
 		for id, a := range src {
 			m := billedByID[id]
-			if m == nil || !tokenPriced(m) {
+			if m == nil || AssetPriced(m) || !tokenPriced(m, in.Now) {
 				continue
 			}
 			// The model card shows one price, so it must be the one in force;
@@ -479,13 +499,13 @@ func Check(in Inputs) *Result {
 			case m == nil:
 				res.Findings = append(res.Findings, Finding{Severity: Critical, Kind: "FREE_LIST", Model: id,
 					Detail: "advertised free (FREE_MODEL_IDS) but missing from config.yaml"})
-			case IsPriced(m):
+			case isPricedAt(m, in.Now):
 				res.Findings = append(res.Findings, Finding{Severity: Critical, Kind: "FREE_LIST", Model: id,
 					Detail: "advertised free (FREE_MODEL_IDS) but config.yaml bills it"})
 			}
 		}
 		for id, m := range billedByID {
-			if !IsPriced(m) && !adv[id] {
+			if !isPricedAt(m, in.Now) && !adv[id] {
 				res.Findings = append(res.Findings, Finding{Severity: Critical, Kind: "FREE_LIST", Model: id,
 					Detail: "bills $0 in config.yaml but is not in FREE_MODEL_IDS"})
 			}

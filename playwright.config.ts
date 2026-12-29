@@ -1,6 +1,8 @@
 import 'dotenv/config';
 import { defineConfig } from '@playwright/test';
 
+const previewURL = 'http://127.0.0.1:3099';
+
 export default defineConfig({
   testDir: './e2e',
   testIgnore: [
@@ -20,14 +22,17 @@ export default defineConfig({
   retries: 0,
   reporter: 'list',
   use: {
-    baseURL: 'http://localhost:3099',
+    baseURL: previewURL,
+    launchOptions: {
+      args: ['--disable-features=MediaRouter,DialMediaRouteProvider'],
+    },
     viewport: { width: 1920, height: 1080 },
     trace: 'on-first-retry',
   },
   webServer: {
-    command: 'npx vite preview --port=3099 --host=0.0.0.0',
-    port: 3099,
-    reuseExistingServer: true,
+    command: 'npx vite preview --port=3099 --host=127.0.0.1 --strictPort',
+    url: previewURL,
+    reuseExistingServer: !process.env.CI,
     timeout: 30000,
   },
   projects: [

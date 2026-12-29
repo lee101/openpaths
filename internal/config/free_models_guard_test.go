@@ -1,7 +1,6 @@
 package config
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -10,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/openpaths/openpaths/internal/model"
+	"github.com/openpaths/openpaths/internal/pricingguard"
 )
 
 var (
@@ -29,32 +29,7 @@ var firstPartyGPU = map[string]bool{
 
 func isPriced(t *testing.T, m *model.ModelConfig) bool {
 	t.Helper()
-	raw, err := json.Marshal(m)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var fields map[string]any
-	if err := json.Unmarshal(raw, &fields); err != nil {
-		t.Fatal(err)
-	}
-	for k, v := range fields {
-		if !strings.Contains(k, "price") {
-			continue
-		}
-		switch x := v.(type) {
-		case float64:
-			if x != 0 {
-				return true
-			}
-		case map[string]any:
-			for _, e := range x {
-				if f, ok := e.(float64); ok && f != 0 {
-					return true
-				}
-			}
-		}
-	}
-	return false
+	return pricingguard.IsPriced(m)
 }
 
 func readSite(t *testing.T, rel string) string {
